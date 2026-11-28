@@ -121,3 +121,38 @@ from restaurants r
 join auth.users u on lower(u.email) = (select email from members order by created_at limit 1)
 where coalesce(r.data->>'rating', '') ~ '^[1-5]$'
 on conflict do nothing;
+
+-- Teil 6: Einladungslinks ohne E-Mail (z. B. per WhatsApp)
+create table if not exists invites (
+  token text primary key,
+  note text,
+  created_by text not null default lower(coalesce(auth.jwt()->>'email', '')),
+  created_at timestamptz not null default now(),
+  used_by text,
+  used_at timestamptz
+);
+alter table invites enable row level security;
+drop policy if exists "einladungen lesen" on invites;
+drop policy if exists "einladung anlegen" on invites;
+drop policy if exists "einladung loeschen" on invites;
+create policy "einladungen lesen" on invites for select to authenticated using (public.is_member());
+create policy "einladung anlegen" on invites for insert to authenticated
+  with check (public.is_member() and created_by = lower(auth.jwt()->>'email') and used_by is null);
+create policy "einladung loeschen" on invites for delete to authenticated using (public.is_member());
+grant select, insert, delete on public.invites to authenticated;
+
+create or replace function public.redeem_invite(t text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare e text := lower(coalesce(auth.jwt()->>'email', '')); n text;
+begin
+  if e = '' then return false; end if;
+  if exists (select 1 from members where email = e) then return true; end if;
+  update invites set used_by = e, used_at = now()
+    where token = t and used_by is null and created_at > now() - interval '30 days'
+    returning note into n;
+  if not found then return false; end if;
+  insert into members(email, name) values (e, n) on conflict (email) do nothing;
+  return true;
+end; $$;
+revoke all on function public.redeem_invite(text) from public, anon;
+grant execute on function public.redeem_invite(text) to authenticated;
