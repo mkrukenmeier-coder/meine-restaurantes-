@@ -384,6 +384,12 @@ $("g_adr").onclick=function(){var a=$("f_adr").value.trim();if(!a){toast("Bitte 
 </div>
 <div id="authwait" style="display:none"><div class="acts"><button class="btn" id="a_out" type="button">Abmelden</button><button class="btn pri" id="a_retry" type="button">Erneut prüfen</button></div></div>
 </div></div>
+<div class="dlg" id="pastedlg"><div class="box">
+<div class="bar" style="padding-top:0;background:transparent"><h2>📋 Aus Text einfügen</h2><button class="btn" id="pastex" type="button">✕</button></div>
+<p class="meta" style="margin:10px 0">Füge hier den Text ein, den Claude dir zu einem Restaurant geschickt hat. Gibt es das Restaurant schon, wird es aktualisiert – deine Sterne bleiben erhalten.</p>
+<textarea id="pastetxt" style="min-height:150px;font-size:14px" placeholder="{&quot;name&quot;: …}" autocapitalize="off" spellcheck="false"></textarea>
+<div class="acts"><button class="btn" id="pasteclip" type="button">Aus Zwischenablage</button><button class="btn pri" id="pastego" type="button">Übernehmen</button></div>
+</div></div>
 <div class="dlg" id="frdlg"><div class="box">
 <div class="bar" style="padding-top:0;background:transparent"><h2>👥 Freunde</h2><button class="btn" id="frx" type="button">✕</button></div>
 <p class="meta" style="margin:10px 0">Wer hier steht, darf die Liste sehen und bearbeiten. Deine Freunde öffnen danach die App und tippen auf „Konto erstellen“ – mit genau dieser E-Mail-Adresse.</p>
@@ -466,7 +472,25 @@ function startData(){if(started)return;started=true;COL=COLX;AS=ASX;HDOC=HDOCX;
  loadAll().catch(function(e){status((e.code==="not_granted"?"Kein Zugriff auf die Liste.":"Laden fehlgeschlagen – bitte App neu öffnen.")+" (Fehler: "+(e.message||e.code||"unbekannt")+")")});
  try{sb.channel("restaurants-live").on("postgres_changes",{event:"*",schema:"public",table:"restaurants"},function(){clearTimeout(rt);rt=setTimeout(function(){loadAll().catch(function(){})},400)}).subscribe()}catch(e){}
  document.addEventListener("visibilitychange",function(){if(!document.hidden)loadAll().catch(function(){})});
- loadHome();addFriendsButton()}
+ loadHome();addFriendsButton();addPasteButton()}
+
+/* ---------- Restaurant aus Text einfügen ---------- */
+function addPasteButton(){if($("pastebtn"))return;var b=document.createElement("button");b.className="btn";b.id="pastebtn";b.type="button";b.textContent="📋 Aus Text einfügen";var f=document.querySelector(".foot");f.insertBefore(b,$("frbtn")||$("geoall"));b.onclick=function(){$("pastetxt").value="";$("pastedlg").classList.add("show")}}
+function parsePaste(t){t=String(t||"").replace(/[“”„]/g,'"').trim();var a=t.search(/[\[{]/),z=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));if(a<0||z<a)throw 0;var j=JSON.parse(t.slice(a,z+1));return Array.isArray(j)?j:[j]}
+$("pastex").onclick=function(){$("pastedlg").classList.remove("show")};
+$("pasteclip").onclick=function(){try{navigator.clipboard.readText().then(function(t){$("pastetxt").value=t}).catch(function(){toast("Bitte lange ins Feld tippen und „Einsetzen“ wählen.",true)})}catch(e){toast("Bitte lange ins Feld tippen und „Einsetzen“ wählen.",true)}};
+$("pastego").onclick=function(){var list;try{list=parsePaste($("pastetxt").value)}catch(e){toast("Der Text ist unvollständig. Bitte den ganzen Text von Claude kopieren – von { bis }.",true);return}
+ list=list.filter(function(r){return r&&String(r.name||"").trim()});if(!list.length){toast("Im Text fehlt der Name des Restaurants.",true);return}
+ var b=this;b.disabled=true;b.textContent="Trage ein …";var chain=Promise.resolve(),done=[];
+ list.forEach(function(r){chain=chain.then(function(){
+  var ex=data.filter(function(x){return String(x.name).trim().toLowerCase()===String(r.name).trim().toLowerCase()})[0];
+  var o=Object.assign({pdfs:[],rating:0,km:"",menu:"",dishes:[]},ex||{},r);o.id=ex?ex.id:newId();if(ex&&r.rating==null)o.rating=ex.rating||0;
+  if(o.cui)o.cui=normCui(o.cui);["web","mlink","logo","photo"].forEach(function(k){if(o[k])o[k]=fixUrl(o[k])});
+  var g=(!has(o)&&o.adr)?geoOSM(o.adr).then(function(p){o.lat=p.lat;o.lng=p.lng}).catch(function(){}):Promise.resolve();
+  return g.then(function(){return writeOne(o)}).then(function(){var i=-1;data.forEach(function(x,j){if(x.id===o.id)i=j});if(i<0)data.push(o);else data[i]=o;done.push(o)})})});
+ chain.then(function(){saveLocal();if(done.length===1)openId=done[0].id;render();b.disabled=false;b.textContent="Übernehmen";$("pastedlg").classList.remove("show");
+  toast(done.length===1?"„"+done[0].name+"“ eingetragen ✓":done.length+" Restaurants eingetragen ✓")})
+ .catch(function(e){b.disabled=false;b.textContent="Übernehmen";toast(errText(e),true)})};
 
 /* ---------- Freunde freischalten ---------- */
 function addFriendsButton(){if($("frbtn"))return;var b=document.createElement("button");b.className="btn";b.id="frbtn";b.type="button";b.textContent="👥 Freunde";var f=document.querySelector(".foot");f.insertBefore(b,$("geoall"));b.onclick=openFriends}
