@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Meine Restaurants</title>
+<style>
+:root{--bg:#f6f4f0;--card:#fff;--tx:#1f1d1a;--mut:#7a746b;--acc:#d9541e;--bd:#e4dfd7;--star:#f2a900;--err:#c0392b;--ok:#2e7d4f;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171513;--card:#242120;--tx:#f2eee8;--mut:#a39c91;--bd:#38342f;--acc:#ff7a43;--err:#ff6b5b;--ok:#5cc28a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171513;--card:#242120;--tx:#f2eee8;--mut:#a39c91;--bd:#38342f;--acc:#ff7a43;--err:#ff6b5b;--ok:#5cc28a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,"Helvetica Neue",sans-serif;padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+header{padding:16px 16px 8px}
+h1{margin:0 0 10px;font-size:26px}
+input,select,textarea,button{font:inherit;color:var(--tx)}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--card);font-size:16px}
+textarea{min-height:90px;resize:vertical}
+.row{display:flex;gap:8px;padding:0 16px 8px}
+.row>*{flex:1;min-width:0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 10px}
+.chip{flex:none;padding:7px 14px;border:1px solid var(--bd);border-radius:20px;background:var(--card);cursor:pointer}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.status{margin:0 16px 10px;padding:8px 12px;border-radius:10px;background:var(--card);border:1px solid var(--bd);color:var(--mut);font-size:14px;display:none}
+.status.show{display:block}
+.list{padding:0 16px;display:grid;gap:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px}
+.top{display:flex;justify-content:space-between;gap:8px;cursor:pointer}
+.name{font-weight:650;font-size:18px}
+.meta{color:var(--mut);font-size:14px}
+.stars{color:var(--star);letter-spacing:1px;white-space:nowrap}
+.stars .off{color:var(--bd)}
+.det{display:none;margin-top:12px;border-top:1px solid var(--bd);padding-top:12px;font-size:15px}
+.card.open .det{display:block}
+.det p{margin:0 0 8px}
+.menu{white-space:pre-wrap;background:var(--bg);padding:10px;border-radius:10px;margin:6px 0 10px}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.links a,.btn{display:inline-block;padding:9px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn.del{color:var(--err)}
+.btn[disabled]{opacity:.55;cursor:default}
+.empty{text-align:center;color:var(--mut);padding:40px 16px}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:32px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;z-index:4}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:5}
+.sheet.show{display:flex}
+.pane{background:var(--bg);width:100%;max-height:94%;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:20px 20px 0 0;padding:0 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;gap:8px;padding:12px 0 10px;border-bottom:1px solid var(--bd);margin-bottom:4px}
+.bar h2{flex:1;margin:0;font-size:19px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+label{display:block;margin:12px 0 4px;font-size:14px;color:var(--mut)}
+.pick{font-size:36px;color:var(--bd);cursor:pointer;user-select:none;-webkit-user-select:none}
+.pick span{padding:0 2px}
+.pick span.on{color:var(--star)}
+.acts{display:flex;gap:8px;margin-top:18px}
+.acts>*{flex:1;text-align:center}
+.foot{text-align:center;padding:20px 16px;color:var(--mut);font-size:13px}
+.foot .btn{margin:4px}
+.locbar{padding:0 16px 10px}
+.locbar .btn{width:100%;text-align:left}
+.dlg .box{max-height:90vh;overflow:auto}
+.dish.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tl{display:flex;gap:12px;align-items:center;min-width:0}
+.logo{position:relative;flex:none;width:46px;height:46px;border-radius:12px;overflow:hidden;border:1px solid var(--bd)}
+.logo .ini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:16px;letter-spacing:.5px}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:4px}
+#f_dish .btn{padding:7px 11px;font-size:14px}
+#dchips{padding-top:0}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:20;padding:12px 14px;border-radius:12px;background:var(--tx);color:var(--bg);font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.toast.err{background:var(--err);color:#fff}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+.dlg.show{display:flex}
+.dlg .box{background:var(--card);border-radius:16px;padding:18px;max-width:360px;width:100%}
+.dlg p{margin:0 0 14px}
+.err-t{color:var(--err);font-size:14px;margin-top:4px;display:none}
+.err-t.show{display:block}
+</style>
+</head>
+<body>
+<header><h1>🍽 Meine Restaurants</h1><input id="q" type="search" placeholder="Suchen (Name, Küche, Ort …)"></header>
+<div class="chips" id="chips"></div>
+<div class="chips" id="dchips"></div>
+<div class="row">
+<select id="km"><option value="">Umkreis: egal</option></select>
+<select id="mins"><option value="0">Sterne: alle</option><option value="5">nur 5 ★</option><option value="4">ab 4 ★</option><option value="3">ab 3 ★</option><option value="2">ab 2 ★</option></select>
+<select id="sort"><option value="r">Beste zuerst</option><option value="d">Nächste zuerst</option><option value="n">A–Z</option></select>
+</div>
+<div class="locbar"><button class="btn" id="locbtn" type="button">📍 Standort festlegen</button></div>
+<div class="status" id="status"></div>
+<div class="list" id="list"></div>
+<div class="foot"><span id="cnt"></span><br><button class="btn" id="geoall" type="button">📍 Standorte berechnen</button><button class="btn" id="exp" type="button">Backup speichern</button><button class="btn" id="imp" type="button">Backup laden</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+<button class="fab" id="add" type="button" aria-label="Neues Restaurant">+</button>
+
+<div id="pv" style="display:none;position:fixed;inset:0;z-index:9;background:var(--bg);flex-direction:column;padding-top:env(safe-area-inset-top,0px)"><div style="display:flex;gap:8px;padding:10px 16px"><button class="btn pri" type="button" id="pvx">✕ Schließen</button><a class="btn" id="pvo" target="_blank" rel="noopener">Extern öffnen</a></div><div id="pvc" style="flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom;background:#777;padding:8px"></div><iframe id="pvf" style="display:none;flex:1;width:100%;border:0;background:#fff"></iframe></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<div class="sheet" id="sheet"><div class="pane" id="pane">
+<div class="bar"><button class="btn" id="cancel" type="button">Abbrechen</button><h2 id="ttl">Neues Restaurant</h2><button class="btn pri" id="save" type="button">Speichern</button></div>
+<label for="f_name">Name *</label><input id="f_name" autocomplete="off"><div class="err-t" id="e_name">Bitte einen Namen eingeben.</div>
+<label for="f_sel">Art des Restaurants / Küche</label><select id="f_sel"><option value="">– bitte wählen –</option><option>Italienisch / Pizza</option><option>Chinesisch</option><option>Japanisch / Sushi</option><option>Thailändisch</option><option>Vietnamesisch</option><option>Koreanisch</option><option>Indisch</option><option>Türkisch</option><option>Döner / Kebab</option><option>Griechisch</option><option>Deutsch</option><option>Spanisch / Tapas</option><option>Französisch</option><option>Mexikanisch</option><option>Amerikanisch / Burger</option><option>Orientalisch / Libanesisch</option><option>Balkan</option><option>Steakhouse</option><option>Fisch / Meeresfrüchte</option><option>Vegetarisch / Vegan</option><option>Café / Bäckerei</option><option>Fast Food</option><option value="__o">Andere …</option></select><input id="f_cui" placeholder="Eigene Küche eintragen" style="display:none;margin-top:8px">
+<label>Was gibt es dort? (mehrere möglich)</label><div class="links" id="f_dish" style="margin-bottom:6px"></div><input id="f_dish_o" placeholder="Weitere Gerichte, mit Komma getrennt">
+<label for="f_adr">Adresse</label><input id="f_adr">
+<label>Standort des Restaurants (für Live-Entfernung)</label><div id="geo" class="meta"></div><div class="links" style="margin-top:6px"><button class="btn" id="g_here" type="button">📍 Ich bin gerade hier</button><button class="btn" id="g_adr" type="button">Aus Adresse ermitteln</button></div>
+<label for="f_km">Entfernung in km (nur wenn kein Standort gesetzt)</label><input id="f_km" type="text" inputmode="decimal" placeholder="z. B. 2,5">
+<label for="f_tel">Telefon</label><input id="f_tel" type="tel">
+<label for="f_logo">Logo-Adresse (optional – sonst Symbol der Webseite)</label><input id="f_logo" type="text" inputmode="url" autocapitalize="off" placeholder="https://…/logo.png">
+<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><label class="btn" for="f_logofile" style="margin:0;color:var(--tx);font-size:16px">🖼 Logo-Bild hochladen</label><span class="meta" id="logoinfo"></span></div><input type="file" id="f_logofile" accept="image/*" hidden>
+<label for="f_web">Internetseite</label><input id="f_web" type="text" inputmode="url" autocapitalize="off" placeholder="https://…">
+<label for="f_mlink">Link zur Speisekarte</label><input id="f_mlink" type="text" inputmode="url" autocapitalize="off" placeholder="https://…">
+<label for="f_menu">Lieblingsgerichte (optional)</label><textarea id="f_menu" placeholder="Durchsuchbar"></textarea>
+<label for="f_pdf">Speisekarte als PDF</label><input id="f_pdf" type="file" accept="application/pdf" multiple><div id="pdfl"></div>
+<label>Bewertung (nochmal tippen = zurücksetzen)</label><div class="pick" id="pick"></div>
+<label for="f_note">Notizen</label><textarea id="f_note" style="min-height:60px"></textarea>
+<div class="acts"><button class="btn" id="cancel2" type="button">Abbrechen</button><button class="btn pri" id="save2" type="button">Speichern</button></div>
+</div></div>
+
+<div class="dlg" id="dlg"><div class="box"><p id="dlgt"></p><div class="acts" style="margin-top:0"><button class="btn" id="dlgn" type="button">Abbrechen</button><button class="btn pri" id="dlgy" type="button">OK</button></div></div></div>
+<div class="dlg" id="locdlg"><div class="box"><div class="bar" style="padding-top:0;background:transparent"><h2>Mein Standort</h2><button class="btn" id="locx" type="button">✕</button></div>
+<p class="meta" style="margin:10px 0">Von hier aus berechnet die App die Entfernungen. Am besten „GPS verwenden“ – dann läuft die Entfernung live mit. Die Einstellung gilt nur auf diesem Gerät.</p>
+<div class="meta" id="loccur" style="margin:0 0 10px"></div>
+<div id="lochome"></div>
+<button class="btn pri" id="locgps" type="button" style="width:100%">📡 GPS verwenden (live)</button>
+<label>Ort wählen</label><div class="links" id="locpre"></div>
+<label for="locadr">… oder Ort / Adresse eingeben</label><div style="display:flex;gap:8px"><input id="locadr" placeholder="z. B. Hövelhof, Bahnhofstraße 1"><button class="btn" id="locgo" type="button">Suchen</button></div>
+<div class="err-t show" id="locerr" style="margin-top:8px"></div></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+var KEY="restaurants_v2",data=[],editId=null,rating=0,cui="",openId=null;
+(function(){var s=document.getElementById("km");for(var i=1;i<=60;i++){var o=document.createElement("option");o.value=String(i);o.textContent="bis "+i+" km";s.appendChild(o)}})();
+var DB=null,COL=null,AS=null,UP=null,fl="",fg="",saving=false,cur=[],pend=[],rem=[];
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function stars(n){var s="";for(var i=1;i<=5;i++)s+=i<=n?"★":'<span class="off">★</span>';return '<span class="stars">'+s+'</span>'}
+function fixUrl(u){u=(u||"").trim();return u&&!/^(https?:\/\/|\/|data:|blob:)/i.test(u)?"https://"+u:u}
+/* ---------- Logo-Bild hochladen ---------- */
+var plogo=null;
+function shrink(f){return new Promise(function(res){try{var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var s=Math.min(1,256/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(function(b){res(b||f)},"image/png")};im.onerror=function(){res(f)};im.src=u}catch(e){res(f)}})}
+function uploadLogo(){if(!plogo)return Promise.resolve(null);if(!AS)return Promise.reject({code:"no_assets"});return shrink(plogo).then(function(b){return withTimeout(AS.upload(b),60000)}).then(function(r){return r.url||("/_blob/"+r.id)})}
+function newId(){return String(Date.now())+Math.random().toString(36).slice(2,6)}
+function withTimeout(p,ms){return new Promise(function(res,rej){var t=setTimeout(function(){rej({code:"timeout"})},ms);p.then(function(v){clearTimeout(t);res(v)},function(e){clearTimeout(t);rej(e)})})}
+
+/* ---------- Hinweise & Dialoge (statt alert/confirm) ---------- */
+var tt=null;
+function toast(msg,err){var t=$("toast");t.textContent=msg;t.className="toast show"+(err?" err":"");clearTimeout(tt);tt=setTimeout(function(){t.className="toast"+(err?" err":"")},err?5000:2600)}
+function ask(msg,yes){$("dlgt").textContent=msg;$("dlgy").textContent=yes||"OK";$("dlg").classList.add("show");return new Promise(function(res){$("dlgy").onclick=function(){$("dlg").classList.remove("show");res(true)};$("dlgn").onclick=function(){$("dlg").classList.remove("show");res(false)}})}
+function status(msg){var s=$("status");s.textContent=msg||"";s.className="status"+(msg?" show":"")}
+
+/* ---------- lokaler Zwischenspeicher ---------- */
+function loadLocal(){try{var d=JSON.parse(localStorage.getItem(KEY)||"null");if(Array.isArray(d))data=d}catch(e){}}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+
+/* ---------- Entfernung ---------- */
+function has(r){return r.lat!=null&&r.lat!==""&&r.lng!=null&&r.lng!==""&&!isNaN(parseFloat(r.lat))}
+function hav(a,b){var R=6371,t=Math.PI/180,dl=(b.lat-a.lat)*t,dg=(b.lng-a.lng)*t,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dg/2)*Math.sin(dg/2);return 2*R*Math.asin(Math.sqrt(x))}
+function dk(r){if(UP&&has(r))return hav(UP,{lat:parseFloat(r.lat),lng:parseFloat(r.lng)});var k=parseFloat(String(r.km==null?"":r.km).replace(",","."));return isNaN(k)?null:k}
+function fmt(d){var f=d<10?10:1;return String(Math.round(d*f)/f).replace(".",",")}
+var GPS=null,GPSERR=0,MAN=null;
+var PRESETS=[["Hövelhof",51.8205,8.6575],["Paderborn",51.7191,8.7544],["Schloß Neuhaus",51.747,8.713],["Delbrück",51.7666,8.5664],["Schloß Holte-Stukenbrock",51.8833,8.6167],["Verl",51.8833,8.5167],["Bad Lippspringe",51.7833,8.8167],["Gütersloh",51.9067,8.3786],["Bielefeld",52.0211,8.5347]];
+function loadMan(){try{var m=JSON.parse(localStorage.getItem("myloc")||"null");if(m&&!isNaN(m.lat)){MAN=m;UP={lat:m.lat,lng:m.lng}}}catch(e){}}
+function setMan(m){MAN=m;try{if(m)localStorage.setItem("myloc",JSON.stringify(m));else localStorage.removeItem("myloc")}catch(e){}UP=m?{lat:m.lat,lng:m.lng}:GPS;locLabel();render()}
+function locLabel(){$("locbtn").textContent=MAN?"📍 Mein Standort: "+MAN.name+" (ändern)":GPS?"📍 Mein Standort: GPS live (ändern)":GPSERR?"📍 Standort festlegen – hier tippen":"📍 Standort wird gesucht … (tippen zum Festlegen)"}
+function onGps(p){GPSERR=0;var n={lat:p.coords.latitude,lng:p.coords.longitude},mv=!GPS||hav(GPS,n)>0.05;GPS=n;if(!MAN){UP=n;if(mv)render()}locLabel()}
+function onGpsErr(e){GPSERR=(e&&e.code)||2;locLabel();if(!MAN)render()}
+function watchPos(){if(!navigator.geolocation){GPSERR=2;locLabel();return}try{navigator.geolocation.watchPosition(onGps,onGpsErr,{maximumAge:30000,timeout:20000})}catch(e){GPSERR=2;locLabel()}}
+function askGps(){return new Promise(function(res,rej){if(!navigator.geolocation){rej({code:2});return}try{navigator.geolocation.getCurrentPosition(function(p){onGps(p);res(GPS)},function(e){onGpsErr(e);rej(e||{code:2})},{enableHighAccuracy:true,maximumAge:10000,timeout:15000})}catch(e){rej({code:2})}})}
+function useSample(){return window.claude&&claude.use?claude.use("sample"):Promise.resolve(null)}
+$("locpre").innerHTML=PRESETS.map(function(p,i){return '<button class="btn" type="button" data-pi="'+i+'">'+esc(p[0])+'</button>'}).join("");
+$("locbtn").onclick=function(){$("locerr").textContent="";$("locdlg").classList.add("show")};
+$("locx").onclick=function(){$("locdlg").classList.remove("show")};
+$("locdlg").onclick=function(e){if(e.target===this)this.classList.remove("show")};
+$("locpre").onclick=function(e){var i=e.target.getAttribute("data-pi");if(i==null)return;var p=PRESETS[i];setMan({name:p[0],lat:p[1],lng:p[2]});$("locdlg").classList.remove("show");toast("Standort: "+p[0]+" ✓")};
+$("locgps").onclick=function(){var b=this,l="📡 GPS verwenden (live)";b.disabled=true;b.textContent="Suche GPS …";askGps().then(function(){b.disabled=false;b.textContent=l;setMan(null);$("locdlg").classList.remove("show");toast("GPS-Standort aktiv ✓")}).catch(function(e){b.disabled=false;b.textContent=l;$("locerr").textContent=e&&e.code===1?"Die Ortung ist hier blockiert. Wähle einfach deinen Ort aus der Liste oder gib eine Adresse ein.":"GPS ist gerade nicht verfügbar. Wähle deinen Ort aus der Liste oder gib eine Adresse ein."})};
+$("locgo").onclick=function(){var a=$("locadr").value.trim();if(!a){$("locerr").textContent="Bitte Ort oder Adresse eingeben.";return}var b=this;b.disabled=true;b.textContent="Suche …";var done=function(){b.disabled=false;b.textContent="Suchen"};useSample().then(function(s){if(!s)throw 0;return s.json("Gib die ungefähren GPS-Koordinaten dieses Ortes bzw. dieser Adresse (Deutschland, Raum Ostwestfalen) zurück, ausschließlich als JSON {\"lat\":Zahl,\"lng\":Zahl}: "+a)}).then(function(j){var la=parseFloat(j.lat),ln=parseFloat(j.lng);if(isNaN(la)||isNaN(ln))throw 0;done();setMan({name:a,lat:la,lng:ln});$("locdlg").classList.remove("show");toast("Standort: "+a+" ✓")}).catch(function(){done();$("locerr").textContent="Nicht gefunden. Bitte einen Ort aus der Liste wählen."})};
+
+/* ---------- Liste ---------- */
+/* ---------- Logos: eigenes Logo, sonst Webseiten-Symbol, sonst Anfangsbuchstaben ---------- */
+function hostOf(u){try{return new URL(u).hostname}catch(e){return""}}
+function initials(n){var w=String(n||"?").replace(/['’´`]s?\b/g,"").replace(/[^A-Za-zÄÖÜäöüß0-9 ]/g," ").trim().split(/\s+/);return((w[0]||"?").charAt(0)+(w[1]?w[1].charAt(0):"")).toUpperCase()}
+function hue(n){var h=0;for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))%360;return h}
+function logo(r){var src=r.logo||(hostOf(r.web)?"https://www.google.com/s2/favicons?sz=128&domain="+encodeURIComponent(hostOf(r.web)):"");return '<span class="logo"><span class="ini" style="background:hsl('+hue(String(r.name))+',50%,42%)">'+esc(initials(r.name))+'</span>'+(src?'<img'+(r.logo&&r.logobg?' style="background:'+esc(r.logobg)+'"':'')+' alt="" loading="lazy" referrerpolicy="no-referrer" data-own="'+(r.logo?1:0)+'" data-src="'+esc(src)+'">':'')+'</span>'}
+function wireLogos(){Array.prototype.forEach.call(document.querySelectorAll(".logo img[data-src]"),function(img){var ok=function(){if(img.dataset.own!=="1"&&img.naturalWidth<=16){img.remove();return}img.previousSibling.style.visibility="hidden"};img.onload=ok;img.onerror=function(){img.remove()};img.src=img.getAttribute("data-src");img.removeAttribute("data-src");if(img.complete&&img.naturalWidth)ok()})}
+function normCui(v){return v==="Pizza"||v==="Italienisch"?"Italienisch / Pizza":v}
+function render(){
+  data.forEach(function(r){if(r&&r.cui)r.cui=normCui(r.cui)});
+  var q=$("q").value.toLowerCase().trim(),km=parseFloat($("km").value),mn=parseInt($("mins").value),so=$("sort").value;
+  var cs=[];data.forEach(function(r){if(r.cui&&cs.indexOf(r.cui)<0)cs.push(r.cui)});cs.sort(function(a,b){return a.localeCompare(b,"de")});
+  if(cui&&cs.indexOf(cui)<0)cui="";
+  $("chips").innerHTML=['<div class="chip'+(cui?'':' on')+'" data-c="">Alle</div>'].concat(cs.map(function(c){return '<div class="chip'+(cui===c?' on':'')+'" data-c="'+esc(c)+'">'+esc(c)+'</div>'})).join("");
+  var ds=[];data.forEach(function(r){(r.dishes||[]).forEach(function(d){if(ds.indexOf(d)<0)ds.push(d)})});ds.sort(function(a,b){var i=DISHES.indexOf(a),j=DISHES.indexOf(b);return (i<0?99:i)-(j<0?99:j)||a.localeCompare(b,"de")});if(dish&&ds.indexOf(dish)<0)dish="";
+  $("dchips").innerHTML=ds.length?['<div class="chip'+(dish?'':' on')+'" data-d="">🍴 Alle Gerichte</div>'].concat(ds.map(function(d){return '<div class="chip'+(dish===d?' on':'')+'" data-d="'+esc(d)+'">'+esc(d)+'</div>'})).join(""):"";
+  var L=data.filter(function(r){
+    if(cui&&r.cui!==cui)return false;
+    if(dish&&(r.dishes||[]).indexOf(dish)<0)return false;
+    if(mn&&(r.rating||0)<mn)return false;
+    if(km){var d0=dk(r);if(d0==null||d0>km)return false}
+    if(q&&[r.name,r.cui,r.adr,r.menu,r.note,(r.dishes||[]).join(" ")].join(" ").toLowerCase().indexOf(q)<0)return false;
+    return true});
+  L.sort(function(a,b){if(so==="n")return String(a.name).localeCompare(b.name,"de");if(so==="d"){var x=dk(a),y=dk(b);return (x==null?1e9:x)-(y==null?1e9:y)}return (b.rating||0)-(a.rating||0)||String(a.name).localeCompare(b.name,"de")});
+  var noLoc=data.filter(function(r){return !has(r)&&r.adr}).length;
+  $("cnt").textContent=L.length+" von "+data.length+" Restaurants"+(UP?" · 📍 Standort aktiv":" · Standort aus")+(noLoc?" · "+noLoc+" ohne Standort":"");
+  if(!L.length){$("list").innerHTML='<div class="empty">'+(data.length?((km||so==="d")&&!UP?"Kein Standort bekannt. Tippe oben auf „📍 Standort festlegen“.":"Nichts gefunden – Filter anpassen."):"Noch leer. Tippe unten rechts auf +, um das erste Restaurant einzutragen.")+'</div>';return}
+  $("list").innerHTML=L.map(function(r){
+    var dl=(r.dishes||[]).length?'<div class="meta" style="font-size:13px;margin-top:2px">🍴 '+esc(r.dishes.join(", "))+'</div>':"";
+    var dd=dk(r);var m=[r.cui,dd==null?"":(UP&&has(r)?"📍 ":"~")+fmt(dd)+" km"].filter(Boolean).map(esc).join(" · ");
+    var lk="";
+    if(r.tel)lk+='<a href="tel:'+esc(String(r.tel).replace(/[^\d+]/g,""))+'">📞 '+esc(r.tel)+'</a>';
+    if(r.adr)lk+='<a href="https://maps.apple.com/?q='+encodeURIComponent(r.adr)+'" target="_blank" rel="noopener">📍 Route</a>';
+    if(r.web)lk+='<a href="'+esc(r.web)+'" target="_blank" rel="noopener">🌐 Webseite</a>';
+    if(r.mlink)lk+='<a href="'+esc(r.mlink)+'" target="_blank" rel="noopener">📖 Speisekarte online</a>';
+    var pl=(r.pdfs||[]).length?'<div class="links" style="margin:10px 0 0">'+r.pdfs.map(function(p){return '<a data-pdf="'+esc(p.id)+'" data-a="'+(p.a?1:0)+'">📄 '+esc(p.name)+'</a>'}).join("")+'</div>':"";
+    return '<div class="card'+(openId===r.id?' open':'')+'" data-id="'+esc(r.id)+'"><div class="top"><div class="tl">'+logo(r)+'<div><div class="name">'+esc(r.name)+'</div><div class="meta">'+m+'</div>'+dl+'</div></div>'+stars(r.rating||0)+'</div>'+pl+'<div class="det">'+
+      (r.adr?'<p>📍 '+esc(r.adr)+'</p>':'')+'<div class="links">'+lk+'</div>'+
+      (r.menu?'<div class="meta">Lieblingsgerichte</div><div class="menu">'+esc(r.menu)+'</div>':'')+
+      (r.note?'<p class="meta">'+esc(r.note)+'</p>':'')+
+      '<div class="acts"><button class="btn" type="button" data-e="'+esc(r.id)+'">Bearbeiten</button><button class="btn del" type="button" data-d="'+esc(r.id)+'">Löschen</button></div></div></div>'}).join("");wireLogos()}
+
+/* ---------- Formular ---------- */
+function drawPick(){var h="";for(var i=1;i<=5;i++)h+='<span data-s="'+i+'" class="'+(i<=rating?'on':'')+'">★</span>';$("pick").innerHTML=h}
+function drawGeo(){$("geo").innerHTML=has({lat:fl,lng:fg})?'✓ gespeichert ('+Number(fl).toFixed(4)+', '+Number(fg).toFixed(4)+') · <a href="https://maps.apple.com/?q='+fl+','+fg+'" target="_blank" rel="noopener">auf Karte prüfen</a>':"noch nicht gesetzt"}
+function drawPdfs(){var h="";cur.forEach(function(p,i){h+='<div class="meta" style="margin:6px 0">📄 '+esc(p.name)+' <button class="btn" type="button" data-rc="'+i+'">✕</button></div>'});pend.forEach(function(p,i){h+='<div class="meta" style="margin:6px 0">📄 '+esc(p.name)+' (neu) <button class="btn" type="button" data-rp="'+i+'">✕</button></div>'});$("pdfl").innerHTML=h}
+function setCui(v){var s=$("f_sel"),ok=false;for(var i=1;i<s.options.length-1;i++)if(s.options[i].text===v)ok=true;if(!v){s.value="";$("f_cui").value=""}else if(ok){s.value=v;$("f_cui").value=""}else{s.value="__o";$("f_cui").value=v}$("f_cui").style.display=s.value==="__o"?"block":"none"}
+function getCui(){var s=$("f_sel").value;return s==="__o"?$("f_cui").value.trim():s}
+function openForm(id){
+  editId=id;var r=data.filter(function(x){return x.id===id})[0]||{};
+  $("ttl").textContent=id?"Bearbeiten":"Neues Restaurant";
+  $("f_name").value=r.name||"";setCui(r.cui||"");setDish(r.dishes||[]);$("f_logo").value=r.logo||"";plogo=null;$("logoinfo").textContent="";$("f_logofile").onchange=function(e){var f=e.target.files[0];e.target.value="";if(!f)return;plogo=f;$("logoinfo").textContent="✓ "+f.name+" – wird beim Speichern hochgeladen"};$("f_km").value=r.km==null?"":String(r.km).replace(".",",");$("f_adr").value=r.adr||"";$("f_tel").value=r.tel||"";$("f_web").value=r.web||"";$("f_mlink").value=r.mlink||"";$("f_menu").value=r.menu||"";$("f_note").value=r.note||"";
+  $("e_name").classList.remove("show");
+  fl=r.lat==null?"":r.lat;fg=r.lng==null?"":r.lng;drawGeo();rating=r.rating||0;cur=(r.pdfs||[]).slice();pend=[];rem=[];drawPdfs();drawPick();setSaving(false);
+  $("sheet").classList.add("show");$("pane").scrollTop=0}
+function closeForm(){if(saving)return;if(document.activeElement)document.activeElement.blur();$("sheet").classList.remove("show")}
+function setSaving(v){saving=v;["save","save2"].forEach(function(i){$(i).disabled=v;$(i).textContent=v?"Speichere …":"Speichern"});$("cancel").disabled=v;$("cancel2").disabled=v}
+
+/* ---------- PDFs ---------- */
+var dbp=null;
+function getdb(){if(!dbp)dbp=new Promise(function(res,rej){try{var q=indexedDB.open("restdb",1);q.onupgradeneeded=function(){q.result.createObjectStore("pdf")};q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}}catch(e){rej(e)}});return dbp}
+function idb(op,key,val){return getdb().then(function(db){return new Promise(function(res,rej){var s=db.transaction("pdf",op==="get"?"readonly":"readwrite").objectStore("pdf");var r=op==="put"?s.put(val,key):op==="get"?s.get(key):s.delete(key);r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})})}
+function uploadPdfs(){
+  /* lädt neue PDFs hoch; gibt die Liste der fertig gespeicherten zurück */
+  var out=[],failed=[];
+  var chain=Promise.resolve();
+  pend.forEach(function(p){chain=chain.then(function(){
+    var loc=function(){return idb("put",p.id,p.file).then(function(){out.push({id:p.id,name:p.name})})};
+    var up=AS?withTimeout(AS.upload(p.file),60000).then(function(r){out.push({id:r.id,name:p.name,a:1})}).catch(loc):loc();
+    return up.catch(function(){failed.push(p.name)})})});
+  return chain.then(function(){return{ok:out,failed:failed}})}
+function openPdf(id,isA){(isA?fetch(/^https?:/.test(id)?id:"/_blob/"+id).then(function(r){if(!r.ok)throw 0;return r.blob()}):idb("get",id)).then(function(b){if(!b){toast("PDF nicht gefunden. Es liegt evtl. nur auf einem anderen Gerät.",true);return}var u=URL.createObjectURL(b),c=$("pvc"),f=$("pvf");$("pvo").href=u;c.innerHTML='<div style="color:#fff;text-align:center;padding:20px">Lade …</div>';c.style.display="block";f.style.display="none";$("pv").style.display="flex";
+  function fb(){c.style.display="none";f.style.display="block";f.src=u}
+  if(!window.pdfjsLib){fb();return}
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  b.arrayBuffer().then(function(buf){return pdfjsLib.getDocument({data:buf}).promise}).then(function(doc){c.innerHTML="";var w=Math.max(c.clientWidth-16,300)*Math.min(window.devicePixelRatio||1,2);var chain=Promise.resolve();for(var n=1;n<=doc.numPages;n++)(function(n){chain=chain.then(function(){return doc.getPage(n).then(function(pg){var v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:w/v0.width}),cv=document.createElement("canvas");cv.width=v.width;cv.height=v.height;cv.style.cssText="width:100%;display:block;margin:0 0 8px;background:#fff";c.appendChild(cv);return pg.render({canvasContext:cv.getContext("2d"),viewport:v}).promise})})})(n);return chain}).catch(fb)}).catch(function(){toast("PDF konnte nicht geöffnet werden.",true)})}
+function closePdf(){$("pv").style.display="none";$("pvc").innerHTML="";$("pvf").src="about:blank"}
+
+/* ---------- Speichern ---------- */
+function writeOne(o){
+  /* schreibt genau ein Restaurant; bei kurzer Störung ein zweiter Versuch */
+  if(!COL)return Promise.resolve();
+  var body=JSON.parse(JSON.stringify(o));
+  var go=function(){return withTimeout(COL.doc(o.id).set(body),15000)};
+  return go().catch(function(e){if(e&&(e.code==="unavailable"||e.code==="timeout"))return new Promise(function(r){setTimeout(r,800+Math.random()*700)}).then(go);throw e})}
+function errText(e){var c=e&&e.code;if(c==="no_assets")return"Logo-Upload ist hier nicht möglich (nicht angemeldet oder keine Rechte).";if(c==="not_granted"||c==="revoked")return"Du hast keine Schreibrechte für diese Liste. Bitte den Besitzer, dich unter „👥 Freunde“ freizuschalten.";if(c==="timeout"||c==="unavailable")return"Keine Verbindung zum Server. Bitte Internet prüfen und erneut auf Speichern tippen.";if(c==="quota_exceeded")return"Speicher voll. Bitte einige Einträge löschen.";return"Speichern fehlgeschlagen. Bitte erneut versuchen."}
+function doSave(){
+  if(saving)return;
+  if(document.activeElement)document.activeElement.blur();
+  var n=$("f_name").value.trim();
+  if(!n){$("e_name").classList.add("show");$("pane").scrollTop=0;$("f_name").focus();toast("Bitte einen Namen eingeben.",true);return}
+  setSaving(true);
+  var id=editId||newId();
+  uploadPdfs().then(function(res){return uploadLogo().then(function(lg){res.logo=lg;return res})}).then(function(res){
+    var k=$("f_km").value.trim().replace(",","."),kn=parseFloat(k);
+    var o={id:id,name:n,cui:getCui(),dishes:getDish(),logo:res.logo||fixUrl($("f_logo").value),km:k===""||isNaN(kn)?"":kn,adr:$("f_adr").value.trim(),tel:$("f_tel").value.trim(),web:fixUrl($("f_web").value),mlink:fixUrl($("f_mlink").value),menu:$("f_menu").value.trim(),note:$("f_note").value.trim(),rating:rating,pdfs:cur.concat(res.ok),lat:fl===""?"":Number(fl),lng:fg===""?"":Number(fg),upd:Date.now()};
+    return writeOne(o).then(function(){
+      editId=id;pend=[];
+      rem.forEach(function(m){if(m.a){if(AS)AS.delete(m.id).catch(function(){})}else idb("delete",m.id).catch(function(){})});rem=[];
+      var i=-1;data.forEach(function(x,j){if(x.id===id)i=j});if(i<0)data.push(o);else data[i]=o;saveLocal();render();
+      setSaving(false);closeForm();
+      toast(res.failed.length?"Gespeichert – aber "+res.failed.length+" PDF(s) konnten nicht hochgeladen werden.":(COL?"Gespeichert ✓":"Nur auf diesem Gerät gespeichert (nicht angemeldet)."),!!res.failed.length)})
+  }).catch(function(e){setSaving(false);toast(errText(e),true)})}
+
+/* ---------- Ereignisse ---------- */
+$("add").onclick=function(){openForm(null)};
+$("cancel").onclick=closeForm;$("cancel2").onclick=closeForm;
+$("save").onclick=doSave;$("save2").onclick=doSave;
+$("sheet").onclick=function(e){if(e.target===this)closeForm()};
+$("f_name").oninput=function(){$("e_name").classList.remove("show")};
+$("f_sel").onchange=function(){$("f_cui").style.display=this.value==="__o"?"block":"none"};
+$("pick").onclick=function(e){var s=e.target.getAttribute("data-s");if(!s)return;s=parseInt(s);rating=rating===s?0:s;drawPick()};
+$("f_pdf").onchange=function(e){Array.prototype.forEach.call(e.target.files,function(f){pend.push({id:"p"+newId(),name:f.name,file:f})});e.target.value="";drawPdfs()};
+$("pdfl").onclick=function(e){var a=e.target.getAttribute("data-rc"),b=e.target.getAttribute("data-rp");if(a!=null){rem.push(cur[a]);cur.splice(a,1)}else if(b!=null){pend.splice(b,1)}else return;drawPdfs()};
+$("pvx").onclick=closePdf;
+$("g_here").onclick=function(){var b=this;b.disabled=true;askGps().then(function(g){b.disabled=false;fl=g.lat;fg=g.lng;drawGeo();toast("Standort übernommen – jetzt noch speichern.")}).catch(function(e){b.disabled=false;toast(e&&e.code===1?"Ortung ist hier blockiert – nutze „Aus Adresse ermitteln“.":"GPS gerade nicht verfügbar – nutze „Aus Adresse ermitteln“.",true)})};
+$("g_adr").onclick=function(){var a=$("f_adr").value.trim();if(!a){toast("Bitte zuerst die Adresse eintragen.",true);return}var b=this;b.disabled=true;b.textContent="Suche …";var done=function(){b.disabled=false;b.textContent="Aus Adresse ermitteln"};
+  claude.use("sample").then(function(s){if(!s)throw 0;return s.json("Gib die ungefähren GPS-Koordinaten dieser Adresse in Deutschland zurück, ausschließlich als JSON {\"lat\":Zahl,\"lng\":Zahl}: "+a+" ("+$("f_name").value+")")}).then(function(j){var la=parseFloat(j.lat),ln=parseFloat(j.lng);if(isNaN(la)||isNaN(ln))throw 0;fl=la;fg=ln;drawGeo();done();toast("Standort geschätzt – bitte prüfen und speichern.")}).catch(function(){done();toast("Das hat nicht geklappt. Nutze „Ich bin gerade hier“, wenn du vor Ort bist.",true)})};
+$("list").onclick=function(e){
+  var t=e.target.closest("[data-pdf],[data-e],[data-d],.top");if(!t)return;
+  if(t.hasAttribute("data-pdf")){openPdf(t.getAttribute("data-pdf"),t.getAttribute("data-a")==="1");return}
+  if(t.hasAttribute("data-e")){openForm(t.getAttribute("data-e"));return}
+  if(t.hasAttribute("data-d")){var id=t.getAttribute("data-d"),r=data.filter(function(x){return x.id===id})[0];if(!r)return;
+    ask("„"+r.name+"“ wirklich löschen?","Löschen").then(function(y){if(!y)return;
+      (COL?withTimeout(COL.doc(id).delete(),15000):Promise.resolve()).then(function(){(r.pdfs||[]).forEach(function(p){if(p.a){if(AS)AS.delete(p.id).catch(function(){})}else idb("delete",p.id).catch(function(){})});data=data.filter(function(x){return x.id!==id});saveLocal();render();toast("Gelöscht.")}).catch(function(e){toast(errText(e),true)})});return}
+  var c=t.closest(".card");openId=openId===c.getAttribute("data-id")?null:c.getAttribute("data-id");render()};
+$("chips").onclick=function(e){var c=e.target.getAttribute("data-c");if(c==null)return;cui=c;render()};
+/* ---------- Gerichte ---------- */
+var DISHES=["Burger","Pizza","Pasta","Schnitzel","Steak","Gyros","Döner","Sushi","Curry","Wok & Nudeln","Tacos & Burritos","Tapas","Salat","Fisch","Vegetarisch / Vegan","Kaffee & Kuchen","Frühstück"],dish="",fdish=[];
+function drawDish(){$("f_dish").innerHTML=DISHES.concat(fdish.filter(function(d){return DISHES.indexOf(d)<0})).map(function(d){return '<button class="btn dish'+(fdish.indexOf(d)>=0?' on':'')+'" type="button" data-fd="'+esc(d)+'">'+esc(d)+'</button>'}).join("")}
+function setDish(a){fdish=(a||[]).slice();$("f_dish_o").value="";drawDish()}
+function getDish(){$("f_dish_o").value.split(",").map(function(s){return s.trim()}).filter(Boolean).forEach(function(d){if(fdish.indexOf(d)<0)fdish.push(d)});return fdish.slice()}
+$("f_dish").onclick=function(e){var d=e.target.getAttribute("data-fd");if(d==null)return;var i=fdish.indexOf(d);if(i<0)fdish.push(d);else fdish.splice(i,1);drawDish()};
+$("dchips").onclick=function(e){var d=e.target.getAttribute("data-d");if(d==null)return;dish=d;render()};
+["q","km","mins","sort"].forEach(function(i){$(i).addEventListener("input",render);$(i).addEventListener("change",render)});
+
+/* ---------- Standorte für alle berechnen ---------- */
+$("geoall").onclick=function(){var miss=data.filter(function(r){return !has(r)&&r.adr});if(!miss.length){toast("Alle Restaurants mit Adresse haben schon einen Standort.");return}var b=this,lbl="📍 Standorte berechnen";b.disabled=true;b.textContent="Berechne …";
+  claude.use("sample").then(function(s){if(!s)throw 0;return s.json("Gib für jede Adresse in Deutschland die ungefähren GPS-Koordinaten zurück, ausschließlich als JSON-Array [{\"id\":\"...\",\"lat\":Zahl,\"lng\":Zahl}]: "+JSON.stringify(miss.map(function(r){return{id:r.id,name:r.name,adr:r.adr}})))})
+  .then(function(j){var m={};(Array.isArray(j)?j:[]).forEach(function(x){var la=parseFloat(x.lat),ln=parseFloat(x.lng);if(!isNaN(la)&&!isNaN(ln))m[x.id]={lat:la,lng:ln}});
+    var todo=data.filter(function(r){return m[r.id]&&!has(r)}).map(function(r){return Object.assign({},r,m[r.id],{upd:Date.now()})});
+    var chain=Promise.resolve(),n=0;todo.forEach(function(o){chain=chain.then(function(){return writeOne(o).then(function(){n++;data=data.map(function(x){return x.id===o.id?o:x})})})});
+    return chain.then(function(){saveLocal();render();b.disabled=false;b.textContent=lbl;toast(n+" Standorte geschätzt ✓")})})
+  .catch(function(e){b.disabled=false;b.textContent=lbl;toast(e&&e.code?errText(e):"Das hat nicht geklappt. Bitte später erneut versuchen.",true)})};
+
+/* ---------- Backup ---------- */
+$("exp").onclick=function(){var json=JSON.stringify(data,null,1);claude.use("downloads").then(function(d){if(!d)throw 0;return d.save({filename:"restaurants-backup.json",data:json})}).catch(function(e){if(e&&e.code==="dismissed")return;toast("Download ist hier nicht verfügbar.",true)})};
+$("imp").onclick=function(){$("file").click()};
+$("file").onchange=function(e){var f=e.target.files[0];e.target.value="";if(!f)return;var rd=new FileReader();rd.onload=function(){var d;try{d=JSON.parse(rd.result);if(d&&d.list)d=d.list;if(!Array.isArray(d))throw 0}catch(x){toast("Datei konnte nicht gelesen werden.",true);return}
+  ask(d.length+" Restaurants aus dem Backup übernehmen? Gleiche Einträge werden überschrieben.","Übernehmen").then(function(y){if(!y)return;var chain=Promise.resolve();d.forEach(function(r){if(!r||!r.name)return;r.id=String(r.id||newId());chain=chain.then(function(){return writeOne(r).then(function(){var i=-1;data.forEach(function(x,j){if(x.id===r.id)i=j});if(i<0)data.push(r);else data[i]=r})})});chain.then(function(){saveLocal();render();toast("Backup übernommen ✓")}).catch(function(e){render();toast(errText(e),true)})})};rd.readAsText(f)};
+
+/* ---------- gemeinsame Liste ---------- */
+function initCloud(){
+  if(!window.claude||!claude.use){status("Offline-Modus: Daten liegen nur auf diesem Gerät.");return}
+  var timer=setTimeout(function(){status(data.length?"Verbindung dauert … die Liste ist eventuell nicht aktuell.":"Lade Liste …")},10000);
+  Promise.all([claude.use("db"),claude.use("assets")]).then(function(r){
+    AS=r[1];
+    if(!r[0]){clearTimeout(timer);status("Nicht angemeldet: Einträge werden nur auf diesem Gerät gespeichert.");return}
+    DB=r[0];COL=DB.collection("rest");
+    COL.onSnapshot(function(s){
+      if(!s.metadata.fromCache){clearTimeout(timer);status("")}
+      data=s.docs.map(function(d){var o=Object.assign({},d.data());o.id=d.id;return o});
+      saveLocal();render()},
+    function(e){clearTimeout(timer);status(e&&e.code==="revoked"?"Kein Zugriff mehr auf die gemeinsame Liste.":"Verbindung verloren – bitte App neu öffnen.")})
+  }).catch(function(){clearTimeout(timer);status("Gemeinsame Liste nicht erreichbar – nur dieses Gerät.")})}
+
+loadLocal();loadMan();render();locLabel();watchPos();
+</script>
+<script>
+/* ---------- genaue Adresssuche (OpenStreetMap), Schätzung nur als Notlösung ---------- */
+function geoOSM(q){return fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&accept-language=de&q="+encodeURIComponent(q)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(a){if(!a||!a.length)throw 0;return{lat:parseFloat(a[0].lat),lng:parseFloat(a[0].lon),src:"osm"}})}
+function geoAI(q){return useSample().then(function(s){if(!s)throw 0;return s.json("Gib die möglichst genauen GPS-Koordinaten (Hausnummer-genau) dieser Adresse in Deutschland zurück, ausschließlich als JSON {\"lat\":Zahl,\"lng\":Zahl}: "+q)}).then(function(j){var la=parseFloat(j.lat),ln=parseFloat(j.lng);if(isNaN(la)||isNaN(ln))throw 0;return{lat:la,lng:ln,src:"ai"}})}
+function geocode(q){return withTimeout(geoOSM(q),8000).catch(function(){return geoAI(q)})}
+function showCur(){var c=$("loccur");if(!UP){c.textContent="Noch kein Standort festgelegt.";return}c.innerHTML="Aktuell: <b>"+esc(MAN?MAN.name:"GPS")+"</b> ("+UP.lat.toFixed(4)+", "+UP.lng.toFixed(4)+") · <a href=\"https://maps.apple.com/?q="+UP.lat+","+UP.lng+"\" target=\"_blank\" rel=\"noopener\">auf Karte prüfen</a>"+(MAN&&MAN.src==="ai"?"<br>⚠️ Nur geschätzt, kann ungenau sein.":"")}
+$("locbtn").onclick=function(){$("locerr").textContent="";showCur();$("locdlg").classList.add("show")};
+$("locpre").addEventListener("click",function(){showCur()});
+$("locgo").onclick=function(){var a=$("locadr").value.trim();if(!a){$("locerr").textContent="Bitte Ort oder Adresse eingeben.";return}var b=this;b.disabled=true;b.textContent="Suche …";var done=function(){b.disabled=false;b.textContent="Suchen"};
+  geocode(a).then(function(p){done();setMan({name:a,lat:p.lat,lng:p.lng,src:p.src});showCur();
+    if(p.src==="ai"){$("locerr").textContent="Die genaue Kartensuche war nicht erreichbar, deshalb ist dein Standort nur geschätzt. Bitte über „auf Karte prüfen“ kontrollieren."}
+    else{$("locerr").textContent="";$("locdlg").classList.remove("show");toast("Standort gefunden ✓")}})
+  .catch(function(){done();$("locerr").textContent="Adresse nicht gefunden. Bitte Schreibweise prüfen (Straße Hausnummer, Ort) oder einen Ort aus der Liste wählen."})};
+/* ---------- Zuhause (privat im eigenen Konto gespeichert) ---------- */
+var HOME=null,HDOC=null,HOMEAUTO=true;
+function drawHome(){var w=$("lochome");w.innerHTML=(HOME?'<button class="btn pri" type="button" id="hbtn" style="width:100%;margin-bottom:8px">🏠 Zuhause · '+esc(HOME.name)+'</button>':'')+(UP&&!(MAN&&MAN.src==="home")?'<button class="btn" type="button" id="hsave" style="width:100%;margin-bottom:8px">🏠 Aktuellen Standort als '+(HOME?'neues ':'')+'Zuhause speichern</button>':'')}
+$("lochome").onclick=function(e){var t=e.target;
+  if(t.id==="hbtn"){setMan({name:"Zuhause",lat:HOME.lat,lng:HOME.lng,src:"home"});showCur();drawHome();$("locdlg").classList.remove("show");toast("Standort: Zuhause ✓")}
+  else if(t.id==="hsave"){if(!UP)return;if(!HDOC){toast("Zuhause speichern geht nur, wenn du angemeldet bist.",true);return}var h={name:MAN?MAN.name:"GPS-Standort",lat:UP.lat,lng:UP.lng};t.disabled=true;withTimeout(HDOC.set(h),15000).then(function(){HOME=h;drawHome();toast("Zuhause gespeichert ✓")}).catch(function(e){t.disabled=false;toast(errText(e),true)})}};
+(function(){var ob=$("locbtn").onclick;$("locbtn").onclick=function(){ob();drawHome()}})();
+function initHome(){if(!(window.claude&&claude.use))return;Promise.all([claude.use("db"),claude.use("user")]).then(function(r){if(!r[0]||!r[1])return;return r[1].id().then(function(id){if(!id)return;HDOC=r[0].collection("data/users/"+id).doc("home");return HDOC.get().then(function(s){var d=s.exists?s.data():null;if(d&&!isNaN(parseFloat(d.lat))){HOME={name:d.name||"Zuhause",lat:parseFloat(d.lat),lng:parseFloat(d.lng)};drawHome();if(HOMEAUTO&&!MAN&&!GPS){setMan({name:"Zuhause",lat:HOME.lat,lng:HOME.lng,src:"home"})}}})})}).catch(function(){})}
+initHome();
+$("g_adr").onclick=function(){var a=$("f_adr").value.trim();if(!a){toast("Bitte zuerst die Adresse eintragen.",true);return}var b=this;b.disabled=true;b.textContent="Suche …";var done=function(){b.disabled=false;b.textContent="Aus Adresse ermitteln"};
+  geocode(a).then(function(p){fl=p.lat;fg=p.lng;drawGeo();done();toast(p.src==="osm"?"Standort gefunden – jetzt noch speichern.":"Standort nur geschätzt – bitte auf der Karte prüfen und speichern.",p.src!=="osm")}).catch(function(){done();toast("Adresse nicht gefunden. Bitte Schreibweise prüfen.",true)})};
+</script>
+<style>
+.card .ph{display:block;width:calc(100% + 28px);max-width:none;margin:-14px -14px 12px;height:150px;object-fit:cover;border-radius:16px 16px 0 0;background:var(--bd)}
+#auth .box,#frdlg .box{max-width:400px}
+#auth h2{margin:0 0 6px;font-size:22px}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.mrow span{overflow:hidden;text-overflow:ellipsis}
+</style>
+<div class="dlg show" id="auth" style="z-index:40"><div class="box">
+<h2>🍽 Meine Restaurants</h2>
+<p class="meta" id="authmsg">Bitte melde dich an.</p>
+<div id="authform">
+<label for="a_mail">E-Mail</label><input id="a_mail" type="email" autocomplete="username" autocapitalize="off" spellcheck="false">
+<label for="a_pw">Passwort</label><input id="a_pw" type="password" autocomplete="current-password">
+<div class="acts"><button class="btn" id="a_reg" type="button">Konto erstellen</button><button class="btn pri" id="a_in" type="button">Anmelden</button></div>
+<p style="margin:14px 0 0;text-align:center"><a href="#" id="a_forgot" class="meta">Passwort vergessen?</a></p>
+</div>
+<div id="authwait" style="display:none"><div class="acts"><button class="btn" id="a_out" type="button">Abmelden</button><button class="btn pri" id="a_retry" type="button">Erneut prüfen</button></div></div>
+</div></div>
+<div class="dlg" id="frdlg"><div class="box">
+<div class="bar" style="padding-top:0;background:transparent"><h2>👥 Freunde</h2><button class="btn" id="frx" type="button">✕</button></div>
+<p class="meta" style="margin:10px 0">Wer hier steht, darf die Liste sehen und bearbeiten. Deine Freunde öffnen danach die App und tippen auf „Konto erstellen“ – mit genau dieser E-Mail-Adresse.</p>
+<div id="frlist"></div>
+<div style="display:flex;gap:8px;margin-top:12px"><input id="fr_mail" type="email" placeholder="freund@example.de" autocapitalize="off" spellcheck="false"><button class="btn pri" id="fr_add" type="button">Hinzufügen</button></div>
+<p class="meta" style="margin:16px 0 0">Angemeldet als <b id="fr_me"></b> · <a href="#" id="fr_out">Abmelden</a></p>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/dist/umd/supabase.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2.110.1/dist/umd/supabase.js';document.head.appendChild(s)"></script>
+<script>
+/* ================= Online-Version: Supabase (Anmeldung, gemeinsame Liste, Dateien) ================= */
+var SB_URL="https://plbwfzpobwyxgbuohzxx.supabase.co",SB_KEY="sb_publishable_MHDdmKGYxKru-iwCd_gOWA_J9Mdh0Sa",BUCKET="dateien";
+var SEED=[{"adr": "Paderborner Straße 2, 33161 Hövelhof", "cui": "Chinesisch", "dishes": ["Wok & Nudeln"], "id": "1795365083198", "km": "", "lat": 51.8199427, "lng": 8.6582273, "menu": "", "mlink": "", "name": "Cyclo", "note": "", "pdfs": [], "rating": 0, "tel": "+49 5257 930493", "web": ""}, {"adr": "Graf-Sporck-Straße 34, 33129 Delbrück", "cui": "Deutsch", "dishes": ["Schnitzel", "Steak", "Fisch", "Salat", "Vegetarisch / Vegan"], "id": "1795365102950", "km": "", "lat": 51.7700459, "lng": 8.5570797, "menu": "", "mlink": "https://www.waldkrug.de/de/speisekarten/a_la_carte_mit_spargelempfehlung.pdf", "name": "Waldkrug", "note": "4-Sterne-Hotel mit Restaurant. Restaurant Mo–Sa 17:30–24:00 Uhr, Küche bis 21:30 Uhr, Sonntag Ruhetag. Betriebsferien 02.01.–13.01.2027.", "pdfs": [], "rating": 5, "tel": "+49 5250 98880", "web": "https://www.waldkrug.de", "photo": "https://www.waldkrug.de/de/photos/crop__386677_t1__1920.jpg"}, {"adr": "Schloßstraße 100, 33758 Schloß Holte-Stukenbrock", "cui": "Deutsch", "dishes": ["Schnitzel", "Steak", "Kaffee & Kuchen"], "id": "1795366200001", "km": "", "lat": 51.8995706, "lng": 8.6010356, "logo": "https://www.schlosskrug.de/wp-content/uploads/cropped-Logo2-2022-neu.png", "menu": "", "mlink": "https://www.schlosskrug.de/wp-content/uploads/Speisenkarte1-Herbst-2026-1.pdf", "name": "Holter Schloßkrug", "note": "Hotel und Restaurant. Restaurant Mi–Sa ab 17:00 Uhr, Sonntag ab 11:00 Uhr durchgehend (Küche 12–14 und 17–21 Uhr), nachmittags Kaffee und Kuchen. Montag und Dienstag keine Angabe.", "pdfs": [], "rating": 0, "tel": "+49 5207 91450", "web": "https://www.schlosskrug.de", "photo": "https://www.schlosskrug.de/wp-content/uploads/rest_schlosskrug-6-840x560.jpg"}, {"adr": "Neubrückstraße 19, 33129 Delbrück-Steinhorst", "cui": "Café / Bäckerei", "dishes": ["Kaffee & Kuchen"], "id": "1795366900002", "km": "", "lat": 51.81702525, "lng": 8.53743075, "menu": "", "mlink": "", "name": "Café Brinkmeier", "note": "Bauernhofcafé mit Biergarten (ca. 150 Plätze draußen, 120 drinnen). Hausgebackene Kuchen und westfälische Spezialitäten. Ruhetage: Montag und Dienstag. Parkplätze vorhanden.", "pdfs": [], "rating": 0, "tel": "+49 5294 932750", "web": "https://www.cafe-brinkmeier.de", "photo": "https://www.cafe-brinkmeier.de/cafe-brinkmeier.jpg"}, {"adr": "Paderborner Straße 19, 33161 Hövelhof", "cui": "Italienisch / Pizza", "dishes": ["Pizza", "Pasta", "Salat"], "id": "1795367500003", "km": "", "lat": 51.8186228, "lng": 8.6603121, "logo": "https://giovanni-hoevelhof.de/wp-content/uploads/2023/08/305090383_590937799288932_7622276622924012264_n.png", "menu": "", "mlink": "https://giovanni-hoevelhof.de/speisekarte/", "name": "Pizzeria Giovanni", "note": "Mit Lieferservice (Pizza-Taxi). Mo Ruhetag, Di–Fr 11:00–22:00, Sa 12:00–22:00, So 16:30–22:00 Uhr. Lieferung in Hövelhof: Mindestbestellwert 20 €, Anfahrt 3 €; außerhalb: Mindestbestellwert 30 €, Anfahrt 4,50 €.", "pdfs": [], "rating": 0, "tel": "+49 5257 1642", "web": "https://giovanni-hoevelhof.de", "photo": "https://giovanni-hoevelhof.de/wp-content/uploads/2021/05/AdobeStock_62672107_Preview.jpg"}, {"adr": "Borchener Straße 25, 33098 Paderborn", "cui": "Steakhouse", "dishes": ["Steak", "Fisch", "Salat"], "id": "1795368100004", "km": "", "lat": 51.7121818, "lng": 8.7465547, "logo": "https://www.argentina-steakhaus.com/wp-content/uploads/2024/03/Logo_gross.png", "menu": "", "mlink": "https://www.argentina-steakhaus.com/speisekarte/", "name": "Argentina Steakhouse", "note": "Steaks vom Holzkohlegrill (Black Angus, Hereford), Mittagsmenü Mo–Sa bis 15 Uhr. Täglich 11:30–15:00 und 17:30–23:30 Uhr. Reservierung nur telefonisch. Gebührenfreie Tiefgarage.", "pdfs": [], "rating": 0, "tel": "+49 5251 75744", "web": "https://www.argentina-steakhaus.com", "photo": "https://www.argentina-steakhaus.com/wp-content/uploads/2026/10/IMG_7559-rotated-e1791975190940.jpeg"}, {"adr": "Carl-Bertelsmann-Straße 61, 33332 Gütersloh", "cui": "Amerikanisch / Burger", "dishes": ["Burger", "Salat"], "id": "1795369000005", "km": "", "lat": 51.9051517, "lng": 8.3935952, "menu": "", "mlink": "https://nuro-restaurant-bar.menueat.net/menu", "name": "NURO Restaurant & Bar", "note": "Moderne Küche mit Burgern, Cocktails und Bar. Mo Ruhetag, Di–Do und So 17:00–00:00, Fr/Sa 17:00–02:00 Uhr. Reservierung empfohlen, Takeaway möglich.", "pdfs": [], "rating": 0, "tel": "+49 5241 300030", "web": "https://nuro-restaurant-bar.menueat.net", "photo": "https://nuro-restaurant-bar.menueat.net/storage/photo/nuro-restaurant-bar-photo_12.webp"}, {"adr": "Niederwall 31, 33602 Bielefeld", "cui": "Mexikanisch", "dishes": ["Tacos & Burritos", "Steak", "Burger"], "id": "1795369700006", "km": "", "lat": 52.0201096, "lng": 8.5347612, "logo": "https://www.peppers-bielefeld.de/img/logo.png", "menu": "", "mlink": "https://www.peppers-bielefeld.de/essen.html", "name": "Pepper's", "note": "Tortilla meets Steak: mexikanische und amerikanische Spezialitäten, Grill und Cocktailbar. Mo Ruhetag, Di–Do 17:00–00:00, Fr 17:00–01:00, Sa 12:00–01:00, So/Feiertage 12:00–00:00 Uhr. Happy Hour täglich 17–20 Uhr (20 % auf Cocktails). Online reservieren: opentable.de. Stadtbahn Haltestelle Rathaus.", "pdfs": [], "rating": 0, "tel": "+49 521 1365553", "web": "https://www.peppers-bielefeld.de", "photo": "https://www.peppers-bielefeld.de/img/barraum.jpg"}, {"adr": "Detmolder Straße 86, 33161 Hövelhof-Riege", "cui": "Deutsch", "dishes": ["Schnitzel", "Steak"], "id": "1795370400007", "km": "", "lat": 51.8500386, "lng": 8.6242385, "logo": "https://www.gasthaus-spieker.de/dist/img/logo-spieker.png", "menu": "", "mlink": "https://www.gasthaus-spieker.de/kueche.php", "name": "Gasthaus Spieker", "note": "Gasthaus mit Hotel. Mo und Di Ruhetag, Mi–Sa 17:00–22:00, So 11:30–14:30 und 17:00–21:30 Uhr. Geschlossen: 29.11., 23.–24.12., 27.12. sowie 01.–07.01.2027. Silvester geschlossene Gesellschaft.", "pdfs": [], "rating": 0, "tel": "+49 5257 2222", "web": "https://www.gasthaus-spieker.de"}, {"adr": "Schloßstraße 10, 33161 Hövelhof", "cui": "Deutsch", "dishes": ["Schnitzel", "Salat", "Vegetarisch / Vegan"], "id": "1795371000008", "km": "", "lat": 51.8215287, "lng": 8.6581637, "logo": "https://johannes-hoevelhof.de/wp-content/uploads/2026/05/Johannes_Logo_primaer.png", "menu": "", "mlink": "https://johannes-hoevelhof.de/wp-content/uploads/2026/11/Speisekarte-1126.pdf", "name": "Johannes Restaurant & Garten", "note": "Im ehemaligen Pfarrheim, mit Biergarten (ca. 100 Plätze) und Kinderkarte, vegetarische und vegane Gerichte. Mi–So ab 17:00 Uhr, Küche 17–21 Uhr. Reservierung telefonisch oder per E-Mail. Auch Feiern und Tagungen möglich.", "pdfs": [], "rating": 0, "tel": "+49 5257 5429", "web": "https://www.johannes-hoevelhof.de"}, {"adr": "Schloßstraße 33, 33104 Paderborn", "cui": "Indisch", "dishes": ["Curry", "Vegetarisch / Vegan"], "id": "1795371600009", "km": "", "lat": 51.74143, "lng": 8.71709, "logo": "https://kurkuma400.de/img/corporate-design/xlogo.png.pagespeed.ic.CeoFDPTbZz.png", "menu": "", "mlink": "https://kurkuma400.de/menu", "name": "Kurkuma 400°", "note": "Indische Küche (mild im Punjab-Stil, Madras und Vindaloo für Schärfere, Gerichte aus dem Lehmofen), vegane und vegetarische Optionen. Mo–Fr 17:00–22:00, Sa/So 12:00–14:00 und 17:00–22:00 Uhr. Telefonnummer bitte prüfen: Die Seite nennt zwei verschiedene Nummern.", "pdfs": [], "rating": 0, "tel": "+49 5254 934000", "web": "https://kurkuma400.de", "photo": "https://kurkuma400.de/img/content/xkurkuma400-indisches-restaurant-in-paderborn.jpeg.pagespeed.ic.bqTi_dMAep.jpg"}, {"adr": "Heiersstraße 41, 33098 Paderborn", "cui": "Griechisch", "dishes": ["Gyros", "Salat"], "id": "1795372200010", "km": "", "lat": 51.72211, "lng": 8.757463, "logo": "https://ilios-pb.de/wp-content/uploads/2024/08/Ilios-Logo-PNG.png", "menu": "", "mlink": "https://ilios-pb.de/wp-content/uploads/2026/08/Ilios-SpeisenUndGetraenke_Bistro.pdf", "name": "Ilios Gyros Grill & Bistro (Heiersstraße)", "note": "Gyros, Salate und Beilagen. Mo Ruhetag, Di–Do 11:30–23:00, Fr/Sa 11:30–00:00, So 11:30–23:00 Uhr. Zweiter Standort: Frankfurter Weg 48. Imbiss-Karte: ilios-pb.de/wp-content/uploads/2026/08/Ilios-Speisekarte-Heiersstrasse.pdf", "pdfs": [], "rating": 0, "tel": "+49 5251 21928", "web": "https://ilios-pb.de", "photo": "https://ilios-pb.de/wp-content/uploads/2024/08/GyrosPommes.png"}, {"adr": "Frankfurter Weg 48, 33106 Paderborn", "cui": "Griechisch", "dishes": ["Gyros", "Salat"], "id": "1795372200011", "km": "", "lat": 51.7007308, "lng": 8.7282811, "logo": "https://ilios-pb.de/wp-content/uploads/2024/08/Ilios-Logo-PNG.png", "menu": "", "mlink": "https://ilios-pb.de/wp-content/uploads/2026/08/Ilios-Speisekarte-FrankfurterWeg.pdf", "name": "Ilios Gyros Grill & Bistro (Frankfurter Weg)", "note": "Imbiss. Di–Sa 11:30–20:30 Uhr, Sonntag und Montag geschlossen. Zweiter Standort: Heiersstraße 41.", "pdfs": [], "rating": 0, "tel": "+49 5251 7775015", "web": "https://ilios-pb.de", "photo": "https://ilios-pb.de/wp-content/uploads/2024/08/GyrosPommes.png"}, {"adr": "Sennestraße 95, 33161 Hövelhof", "cui": "Deutsch", "dishes": ["Schnitzel", "Steak"], "id": "1795372200012", "km": "", "lat": 51.8264336, "lng": 8.676253, "logo": "https://image.jimcdn.com/app/cms/image/transf/dimension=1082x10000:format=png/path/s580ef15bb6238744/image/i5cf631a80daa8e43/version/1486740138/image.png", "menu": "", "mlink": "https://www.gasthofkersting.de/kersting-kulinarisch/speisen-getränke/", "name": "Gasthof Kersting", "note": "Gaststätte, Restaurant und Biergarten. Fr/Sa ab 17:00 Uhr, So und Feiertage 11:00–14:00 und ab 17:00 Uhr, sonst nach Vereinbarung. Mobil: +49 171 6406629.", "pdfs": [], "rating": 0, "tel": "+49 5257 940313", "web": "https://www.gasthofkersting.de", "photo": "https://image.jimcdn.com/app/cms/image/transf/none/path/s580ef15bb6238744/image/i319a943d76cd6124/version/1485102774/image.jpg"}, {"adr": "Arndtstraße 7, 33602 Bielefeld", "cui": "Spanisch / Tapas", "dishes": ["Tapas", "Fisch"], "id": "1795372900013", "km": "", "lat": 52.024755, "lng": 8.529709, "logo": "https://las-tapas-bielefeld.de/wp-content/uploads/2019/09/cropped-las-tapas-bielefeld-logo.png", "menu": "", "mlink": "https://las-tapas-bielefeld.de/#togo", "name": "Las Tapas", "note": "Spanische Tapas und mediterrane Spezialitäten. Mo–Do 12:00–23:00, Fr/Sa 12:00–24:00 Uhr, Sonntag Ruhetag. Mittagsmenü täglich 12:00–15:00 Uhr.", "pdfs": [], "rating": 0, "tel": "+49 521 56002030", "web": "https://las-tapas-bielefeld.de", "photo": "https://las-tapas-bielefeld.de/wp-content/uploads/2019/10/schicken-las-tapas-restaurant.jpg"}, {"adr": "Buschkampstraße 143, 33659 Bielefeld", "cui": "Italienisch / Pizza", "dishes": ["Pizza", "Pasta"], "id": "1795375898096u3af", "km": "", "lat": 51.955556, "lng": 8.532778, "menu": "", "mlink": "", "name": "La Mama", "note": "", "pdfs": [], "rating": 4, "tel": "", "web": ""}, {"adr": "Berliner Straße 126, 33330 Gütersloh", "cui": "Italienisch / Pizza", "dishes": ["Pizza", "Pasta"], "id": "1795385000014", "km": "", "lat": 51.910637, "lng": 8.384012, "logo": "https://la-trattoria-gt.de/wp-content/uploads/2026/03/La-Trattoria-Logo-Cream.png", "logobg": "#2b2622", "menu": "", "mlink": "https://la-trattoria-gt.de/speisekarte/", "name": "La Trattoria", "note": "Cucina Italiana mit Steinofenpizza und hausgemachter Pasta. Mo Ruhetag, Di–Do 12:00–14:30 und 17:30–22:00, Fr 12:00–14:30 und 17:30–23:00, Sa 17:30–23:00, So 17:00–22:00 Uhr. Abholkarte: la-trattoria-gt.de/speisekarte/#s-ausser-haus", "pdfs": [], "rating": 0, "tel": "+49 5241 9040919", "web": "https://la-trattoria-gt.de", "photo": "https://latrattoria-pi3ekwblqr.live-website.com/wp-content/uploads/2026/03/DSC01159_fullres.jpg"}, {"adr": "Detmolder Straße 74, 33100 Paderborn", "cui": "Amerikanisch / Burger", "dishes": ["Burger"], "id": "1795385300015", "km": "", "lat": 51.7312809, "lng": 8.7651352, "logo": "https://burgerstar-pb.de/Assets/logo-2.png", "menu": "", "mlink": "https://burgerstar-pb.de/Assets/Burgerstar-Karte.pdf", "name": "Burgerstar", "note": "Premium- und Smash-Burger, 100 % Halal-Fleisch. Mo–Do und So 12:00–23:00, Fr/Sa 12:00–00:00 Uhr, kein Ruhetag. Tisch telefonisch anfragen. Lieferung über Wolt.", "pdfs": [], "rating": 0, "tel": "+49 5251 8720556", "web": "https://burgerstar-pb.de", "photo": "https://burgerstar-pb.de/Assets/IMG_0318.jpg"}, {"adr": "Kirchstraße 2, 33129 Delbrück", "cui": "Italienisch / Pizza", "dishes": ["Pizza", "Salat"], "id": "1795385400016", "km": "", "lat": 51.764202, "lng": 8.563342, "menu": "", "mlink": "https://www.michelespizzeria.de/menue", "name": "Michele's Pizzeria", "note": "Pizza und Salate. Mo–Fr 12:00–14:30 und 16:00–21:30, Sa/So 12:00–21:30 Uhr, kein Ruhetag. Online bestellen zur Abholung, Tisch online reservierbar.", "pdfs": [], "rating": 0, "tel": "+49 5250 9395900", "web": "https://www.michelespizzeria.de", "photo": "https://www.fbgcdn.com/pictures/e88a0a58-c561-47a5-8b15-729616472639.jpg"}, {"adr": "Alter Markt 4, 33161 Hövelhof", "cui": "Indisch", "dishes": ["Curry"], "id": "1795418000017", "km": "", "lat": 51.8232, "lng": 8.6557, "menu": "", "mlink": "https://www.tandoorihaus1313.de/speisekarte/", "name": "Tandoori Haus 1313", "note": "Indische Küche: Butter Chicken, Jalfrezi, Gerichte aus dem Tandoor, Naan, Mango Lassi. Mo Ruhetag, Di–Fr 11:30–14:00 und 17:00–22:00, Sa/So 16:00–22:00 Uhr. Mobil: +49 1516 8420056.", "pdfs": [], "rating": 0, "tel": "+49 5257 9773370", "web": "https://www.tandoorihaus1313.de", "photo": "https://www.tandoorihaus1313.de/wp-content/uploads/2025/11/Echter-Geschmack-Frisch-Serviert.jpg", "logo": "https://www.tandoorihaus1313.de/wp-content/uploads/2025/11/Tandoori-Haus-Logo.png"}, {"adr": "Hauptstraße 27, 33415 Verl", "cui": "Türkisch", "dishes": ["Döner", "Vegetarisch / Vegan"], "id": "1795440000018", "km": "", "lat": 51.884411, "lng": 8.507374, "menu": "", "mlink": "https://www.evimsrestaurant.de/speisekarte", "name": "Evims", "note": "Türkische Küche: Döner (auch vegan), Grillteller, Lammkotelett, Pide, Falafel. Di Ruhetag, Mo/Mi/Do 11:00–21:00, Fr 11:00–22:00, Sa 12:00–22:00, So 12:00–21:00 Uhr.", "pdfs": [], "rating": 0, "tel": "+49 5246 7004265", "web": "https://www.evimsrestaurant.de", "photo": "https://cdn.prod.website-files.com/6280e17c7e1c2e11c51a4e3e/62835c521cdc440aefd0b0bf_Lokal.jpg", "logo": "https://cdn.prod.website-files.com/6280e17c7e1c2e11c51a4e3e/6283476cf06d207207e65e12_Logo-Badge-mini.png"}, {"adr": "Thülecke 13, 33129 Delbrück", "cui": "Deutsch", "dishes": ["Schnitzel", "Burger", "Salat", "Fisch", "Vegetarisch / Vegan", "Kaffee & Kuchen", "Flammkuchen"], "id": "1795440000019", "km": "", "lat": 51.7650189, "lng": 8.5634657, "menu": "", "mlink": "https://siedfarber.de/speisekarte/", "name": "Siedfarber", "note": "Restaurant, Café und Bar mit Terrasse: Schnitzel, hausgemachte Burger, Flammkuchen, täglich Kuchen und Waffeln, Cocktails. Mo Ruhetag, Di–Do und So 11:00–01:00, Fr/Sa ab 11:00 Uhr (open end). Mittagskarte: siedfarber.de/mittagskarte/", "pdfs": [], "rating": 0, "tel": "+49 5250 935531", "web": "https://siedfarber.de", "photo": "https://siedfarber.de/wp-content/uploads/2023/10/tischefebruar-scaled.jpg", "logo": "https://siedfarber.de/wp-content/uploads/2018/08/2018_Siedfarber_web_weiss.png", "logobg": "#2b2622"}, {"adr": "Bielefelder Straße 51, 33104 Paderborn", "cui": "Vietnamesisch", "dishes": ["Wok & Nudeln", "Curry", "Fisch", "Vegetarisch / Vegan"], "id": "1795440000020", "km": "", "lat": 51.7583312, "lng": 8.7181291, "menu": "", "mlink": "https://phongsrestaurant.de/menu", "name": "Phong's Restaurant", "note": "Vietnamesische und asiatische Küche: Wok-Gerichte, Ente, Curry, Thai-Spezialitäten, vegetarisch mit Tofu. Mo Ruhetag (außer Feiertage), Di–So 12:00–14:00 und ab 18:00 Uhr. Online-Reservierung und Partyservice. Mittagskarte: phongsrestaurant.de/lunch/", "pdfs": [], "rating": 0, "tel": "+49 5254 87866", "web": "https://phongsrestaurant.de", "photo": "https://phongsrestaurant.de/wp-content/uploads/2020/11/phong_innen.jpg"}];
+var sb=null,ME=null,started=false,seeded=false,rt=null;
+HOMEAUTO=false;
+function sbErr(e){if(!e)return{code:"unknown"};var m=String(e.message||e.error_description||e);if(e.code==="42501"||/row-level security|permission denied|not allowed/i.test(m))return{code:"not_granted",message:m};if(/fetch|network|load failed|timeout/i.test(m))return{code:"unavailable",message:m};return{code:e.code||"unknown",message:m}}
+function q(p){return Promise.resolve(p).then(function(r){if(r&&r.error)throw sbErr(r.error);return r?r.data:null},function(e){throw sbErr(e)})}
+
+/* ---------- Dateien (Fotos, Logos, PDFs) im Online-Speicher ---------- */
+var ASX={upload:function(blob){var t=blob.type||"",ext=t.indexOf("pdf")>=0?"pdf":t.indexOf("png")>=0?"png":t.indexOf("webp")>=0?"webp":"jpg";var path=(ME?ME.id:"x")+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
+  return q(sb.storage.from(BUCKET).upload(path,blob,{contentType:t||undefined,upsert:false})).then(function(){var u=sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;return{id:u,url:u}})},
+ delete:function(id){var s=String(id),i=s.indexOf("/"+BUCKET+"/");if(i<0)return Promise.resolve();return q(sb.storage.from(BUCKET).remove([decodeURIComponent(s.slice(i+BUCKET.length+2))]))}};
+function shrinkTo(f,max,type){return new Promise(function(res){try{var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*s));c.height=Math.max(1,Math.round(im.height*s));c.getContext("2d").drawImage(im,0,0,c.width,c.height);c.toBlob(function(b){res(b||f)},type||"image/jpeg",0.85)};im.onerror=function(){res(f)};im.src=u}catch(e){res(f)}})}
+
+/* ---------- Titelbild im Formular ---------- */
+var PH={file:null,id:null};
+(function(){var a=$("f_logofile"),d=document.createElement("div");
+ d.innerHTML='<label for="f_photo">Titelbild (Foto vom Restaurant oder Essen)</label><input id="f_photo" type="text" inputmode="url" autocapitalize="off" placeholder="https://…/foto.jpg"><div style="display:flex;gap:10px;align-items:center;margin-top:8px"><label class="btn" for="f_photofile" style="margin:0;color:var(--tx);font-size:16px">📷 Foto hochladen</label><span class="meta" id="photoinfo"></span></div><input type="file" id="f_photofile" accept="image/*" hidden>';
+ a.parentNode.insertBefore(d,a.nextSibling);
+ $("f_photofile").onchange=function(e){var f=e.target.files[0];e.target.value="";if(!f)return;PH.file=f;$("photoinfo").textContent="✓ "+f.name+" – wird beim Speichern hochgeladen"}})();
+var _openForm=openForm;
+openForm=function(id){_openForm(id);var r=data.filter(function(x){return x.id===id})[0]||{};PH.id=id||"__new";PH.file=null;$("f_photo").value=r.photo||"";$("photoinfo").textContent=""};
+function applyPhoto(id,b){var mine=PH.id===id||(PH.id==="__new"&&!data.some(function(x){return x.id===id}));if(!mine||!$("sheet").classList.contains("show"))return Promise.resolve(b);
+ var p=PH.file?shrinkTo(PH.file,1400).then(function(bl){return ASX.upload(bl)}).then(function(r){return r.url}):Promise.resolve(fixUrl($("f_photo").value));
+ return p.then(function(u){b.photo=u||"";PH.file=null;return b})}
+var COLX={doc:function(id){return{
+ set:function(body){var b=JSON.parse(JSON.stringify(body));delete b.id;return applyPhoto(id,b).then(function(b2){return q(sb.from("restaurants").upsert({id:id,data:b2,updated_at:new Date().toISOString()})).then(function(){var i=-1;data.forEach(function(x,j){if(x.id===id)i=j});if(i>=0&&b2.photo!==undefined)data[i].photo=b2.photo})})},
+ delete:function(){return q(sb.from("restaurants").delete().eq("id",id))}}}};
+
+/* ---------- Fotos auf den Karten ---------- */
+var _wireLogos=wireLogos;
+wireLogos=function(){_wireLogos();Array.prototype.forEach.call(document.querySelectorAll(".card"),function(c){if(c.querySelector(".ph"))return;var id=c.getAttribute("data-id"),r=data.filter(function(x){return x.id===id})[0];if(!r||!r.photo)return;var im=document.createElement("img");im.className="ph";im.alt="";im.loading="lazy";im.referrerPolicy="no-referrer";im.onerror=function(){im.remove()};im.src=r.photo;c.insertBefore(im,c.firstChild)})};
+
+/* ---------- PDFs aus dem Online-Speicher öffnen ---------- */
+/* (openPdf lädt Adressen, die mit http beginnen, direkt) */
+
+/* ---------- Standorte, Backup ohne Claude ---------- */
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+$("geoall").onclick=function(){var miss=data.filter(function(r){return !has(r)&&r.adr});if(!miss.length){toast("Alle Restaurants mit Adresse haben schon einen Standort.");return}var b=this,lbl="📍 Standorte berechnen",n=0;b.disabled=true;
+ var chain=Promise.resolve();miss.forEach(function(r,i){chain=chain.then(function(){b.textContent="Suche "+(i+1)+"/"+miss.length+" …";return geoOSM(r.adr).then(function(p){var o=Object.assign({},r,{lat:p.lat,lng:p.lng});return writeOne(o).then(function(){n++;data=data.map(function(x){return x.id===r.id?o:x})})}).catch(function(){}).then(function(){return sleep(1100)})})});
+ chain.then(function(){saveLocal();render();b.disabled=false;b.textContent=lbl;toast(n+" von "+miss.length+" Standorten gefunden ✓",n<miss.length)})};
+$("exp").onclick=function(){var bl=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),u=URL.createObjectURL(bl),a=document.createElement("a");a.href=u;a.download="restaurants-backup.json";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},1000);toast("Backup erstellt.")};
+
+/* ---------- Zuhause (privat pro Person) ---------- */
+function loadHome(){q(sb.from("homes").select("name,lat,lng").maybeSingle()).then(function(d){if(d&&!isNaN(parseFloat(d.lat))){HOME={name:d.name||"Zuhause",lat:parseFloat(d.lat),lng:parseFloat(d.lng)};drawHome()}}).catch(function(){})}
+var HDOCX={set:function(h){return q(sb.from("homes").upsert({user_id:ME.id,name:h.name,lat:h.lat,lng:h.lng}))}};
+
+/* ---------- Anmeldung ---------- */
+function authMsg(t,err){var m=$("authmsg");m.textContent=t;m.style.color=err?"var(--err)":""}
+function showLogin(t){$("auth").classList.add("show");$("authform").style.display="";$("authwait").style.display="none";authMsg(t||"Bitte melde dich an.")}
+function showWait(t){$("auth").classList.add("show");$("authform").style.display="none";$("authwait").style.display="";authMsg(t)}
+function creds(){var m=$("a_mail").value.trim().toLowerCase(),p=$("a_pw").value;if(!m||m.indexOf("@")<0){authMsg("Bitte deine E-Mail-Adresse eingeben.",true);return null}if(p.length<6){authMsg("Das Passwort muss mindestens 6 Zeichen haben.",true);return null}return{email:m,password:p}}
+function busy(b,t){b.disabled=!!t;if(t){b.dataset.l=b.textContent;b.textContent=t}else if(b.dataset.l)b.textContent=b.dataset.l}
+function loginErr(e){var m=String(e&&e.message||"");if(/invalid login|invalid credentials/i.test(m))return"E-Mail oder Passwort stimmt nicht.";if(/not confirmed/i.test(m))return"Bitte bestätige zuerst deine E-Mail – den Link findest du in deinem Postfach.";if(/already registered|already exists/i.test(m))return"Für diese E-Mail gibt es schon ein Konto. Tippe auf „Anmelden“.";if(/rate limit/i.test(m))return"Zu viele Versuche. Bitte in ein paar Minuten erneut probieren.";if(/fetch|network/i.test(m))return"Keine Verbindung. Bitte Internet prüfen.";return"Das hat nicht geklappt: "+m}
+$("a_in").onclick=function(){var c=creds();if(!c)return;var b=this;busy(b,"…");sb.auth.signInWithPassword(c).then(function(r){busy(b);if(r.error){authMsg(loginErr(r.error),true);return}afterLogin(r.data.session)})};
+$("a_reg").onclick=function(){var c=creds();if(!c)return;var b=this;busy(b,"…");sb.auth.signUp({email:c.email,password:c.password,options:{emailRedirectTo:location.href.split("#")[0]}}).then(function(r){busy(b);if(r.error){authMsg(loginErr(r.error),true);return}if(r.data.session){afterLogin(r.data.session);return}authMsg("Fast geschafft: Wir haben dir eine E-Mail geschickt. Tippe auf den Link darin und melde dich danach hier mit E-Mail und Passwort an.")})};
+$("a_forgot").onclick=function(e){e.preventDefault();var m=$("a_mail").value.trim().toLowerCase();if(!m){authMsg("Bitte zuerst oben deine E-Mail-Adresse eingeben.",true);return}sb.auth.resetPasswordForEmail(m,{redirectTo:location.href.split("#")[0]}).then(function(r){authMsg(r.error?loginErr(r.error):"Wir haben dir eine E-Mail zum Zurücksetzen geschickt.",!!r.error)})};
+$("a_out").onclick=function(){sb.auth.signOut().then(function(){location.reload()})};
+$("a_retry").onclick=function(){sb.auth.getSession().then(function(r){var s=r.data&&r.data.session;if(s)afterLogin(s);else showLogin()})};
+function afterLogin(s){if(!s)return showLogin();ME=s.user;authMsg("Melde an …");
+ q(sb.rpc("claim_first_member")).then(function(ok){
+  if(!ok){showWait("Du bist angemeldet als "+ME.email+", aber noch nicht freigeschaltet. Bitte den Besitzer der App, deine E-Mail unter „👥 Freunde“ hinzuzufügen. Danach tippst du auf „Erneut prüfen“.");return}
+  $("auth").classList.remove("show");startData()})
+ .catch(function(e){showWait(e.code==="unavailable"?"Keine Verbindung zur Datenbank. Bitte Internet prüfen und erneut versuchen.":"Die Datenbank ist noch nicht fertig eingerichtet ("+(e.message||e.code)+").")})}
+
+/* ---------- gemeinsame Liste laden und live halten ---------- */
+function loadAll(){return q(sb.from("restaurants").select("id,data")).then(function(rows){rows=rows||[];
+ if(!rows.length&&!seeded&&SEED.length){seeded=true;status("Richte die Liste ein …");return q(sb.from("restaurants").upsert(SEED.map(function(r){var b=Object.assign({},r);delete b.id;return{id:r.id,data:b}}))).then(loadAll)}
+ data=rows.map(function(r){var o=Object.assign({},r.data);o.id=r.id;return o});saveLocal();render();status("")})}
+function startData(){if(started)return;started=true;COL=COLX;AS=ASX;HDOC=HDOCX;
+ loadAll().catch(function(e){status(e.code==="not_granted"?"Kein Zugriff auf die Liste.":"Laden fehlgeschlagen – bitte App neu öffnen.")});
+ try{sb.channel("restaurants-live").on("postgres_changes",{event:"*",schema:"public",table:"restaurants"},function(){clearTimeout(rt);rt=setTimeout(function(){loadAll().catch(function(){})},400)}).subscribe()}catch(e){}
+ document.addEventListener("visibilitychange",function(){if(!document.hidden)loadAll().catch(function(){})});
+ loadHome();addFriendsButton()}
+
+/* ---------- Freunde freischalten ---------- */
+function addFriendsButton(){if($("frbtn"))return;var b=document.createElement("button");b.className="btn";b.id="frbtn";b.type="button";b.textContent="👥 Freunde";var f=document.querySelector(".foot");f.insertBefore(b,$("geoall"));b.onclick=openFriends}
+function openFriends(){$("fr_me").textContent=ME?ME.email:"";$("frdlg").classList.add("show");drawFriends()}
+function drawFriends(){$("frlist").innerHTML='<p class="meta">Lade …</p>';q(sb.from("members").select("email").order("email")).then(function(rows){$("frlist").innerHTML=(rows||[]).map(function(r){var me=ME&&r.email===String(ME.email).toLowerCase();return '<div class="mrow"><span>'+esc(r.email)+(me?' <span class="meta">(du)</span>':'')+'</span>'+(me?'':'<button class="btn del" type="button" data-rm="'+esc(r.email)+'">Entfernen</button>')+'</div>'}).join("")||'<p class="meta">Noch niemand.</p>'}).catch(function(e){$("frlist").innerHTML='<p class="meta">'+esc(errText(e))+'</p>'})}
+$("frlist").onclick=function(e){var m=e.target.getAttribute("data-rm");if(!m)return;ask(m+" wirklich entfernen? Die Person kann die Liste dann nicht mehr sehen.","Entfernen").then(function(y){if(!y)return;q(sb.from("members").delete().eq("email",m)).then(drawFriends).catch(function(e){toast(errText(e),true)})})};
+$("fr_add").onclick=function(){var m=$("fr_mail").value.trim().toLowerCase();if(!m||m.indexOf("@")<0){toast("Bitte eine E-Mail-Adresse eingeben.",true);return}q(sb.from("members").insert({email:m})).then(function(){$("fr_mail").value="";drawFriends();toast(m+" ist freigeschaltet ✓")}).catch(function(e){toast(/duplicate|23505/.test(e.message||e.code)?"Diese E-Mail steht schon in der Liste.":errText(e),true)})};
+$("frx").onclick=function(){$("frdlg").classList.remove("show")};
+$("fr_out").onclick=function(e){e.preventDefault();sb.auth.signOut().then(function(){location.reload()})};
+
+/* ---------- Start ---------- */
+(function boot(n){
+ if(!(window.supabase&&supabase.createClient)){if((n||0)<50){setTimeout(function(){boot((n||0)+1)},200);return}showWait("Die App konnte nicht geladen werden. Bitte Internet prüfen und die Seite neu laden.");$("a_out").style.display="none";return}
+ sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ sb.auth.onAuthStateChange(function(ev){if(ev==="PASSWORD_RECOVERY"){setTimeout(function(){var p=prompt("Neues Passwort eingeben (mindestens 6 Zeichen):");if(p&&p.length>=6)sb.auth.updateUser({password:p}).then(function(r){toast(r.error?"Passwort konnte nicht geändert werden.":"Passwort geändert ✓",!!r.error)})},400)}});
+ sb.auth.getSession().then(function(r){var s=r.data&&r.data.session;if(s)afterLogin(s);else showLogin()}).catch(function(){showLogin()})})();
+</script>
+</body>
+
+</html>
