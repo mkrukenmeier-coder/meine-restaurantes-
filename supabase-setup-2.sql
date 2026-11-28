@@ -156,3 +156,43 @@ begin
 end; $$;
 revoke all on function public.redeem_invite(text) from public, anon;
 grant execute on function public.redeem_invite(text) to authenticated;
+
+-- Teil 7: Admin – nur der Admin darf Freunde einladen und entfernen
+alter table members add column if not exists is_admin boolean not null default false;
+update members set is_admin = true where email = 'm.krukenmeier@googlemail.com';
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from members where email = lower(coalesce(auth.jwt()->>'email', '')) and is_admin);
+$$;
+grant execute on function public.is_admin() to authenticated;
+
+create or replace function public.claim_first_member() returns boolean
+language plpgsql security definer set search_path = public as $$
+declare e text := lower(coalesce(auth.jwt()->>'email', ''));
+begin
+  if e = '' then return false; end if;
+  if exists (select 1 from members where email = e) then return true; end if;
+  if not exists (select 1 from members) then
+    insert into members(email, is_admin) values (e, true);
+    return true;
+  end if;
+  return false;
+end; $$;
+
+drop policy if exists "mitglieder hinzufuegen" on members;
+drop policy if exists "mitglieder entfernen" on members;
+create policy "mitglieder hinzufuegen" on members for insert to authenticated
+  with check (public.is_admin() and email = lower(email));
+create policy "mitglieder entfernen" on members for delete to authenticated
+  using (public.is_admin() and not is_admin);
+
+drop policy if exists "einladungen lesen" on invites;
+drop policy if exists "einladung anlegen" on invites;
+drop policy if exists "einladung loeschen" on invites;
+create policy "einladungen lesen" on invites for select to authenticated using (public.is_admin());
+create policy "einladung anlegen" on invites for insert to authenticated
+  with check (public.is_admin() and created_by = lower(auth.jwt()->>'email') and used_by is null);
+create policy "einladung loeschen" on invites for delete to authenticated using (public.is_admin());
+
+select email, name, is_admin from members order by is_admin desc, email;

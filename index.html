@@ -383,6 +383,7 @@ $("g_adr").onclick=function(){var a=$("f_adr").value.trim();if(!a){toast("Bitte 
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
 .mrow span{overflow:hidden;text-overflow:ellipsis}
 #dlg{z-index:60}
+body:not(.admin) .adm,body:not(.admin) #exp,body:not(.admin) #imp{display:none!important}
 #frdlg .box{max-height:92vh;overflow:auto}
 .btn.wa{background:#25d366;color:#fff;border-color:#25d366}
 .visbox{margin:6px 0 12px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px}
@@ -405,12 +406,12 @@ $("g_adr").onclick=function(){var a=$("f_adr").value.trim();if(!a){toast("Bitte 
 <div class="acts"><button class="btn" id="pasteclip" type="button">Aus Zwischenablage</button><button class="btn pri" id="pastego" type="button">Übernehmen</button></div>
 </div></div>
 <div class="dlg" id="frdlg"><div class="box">
-<div class="bar" style="padding-top:0;background:transparent"><h2>👥 Freunde</h2><button class="btn" id="frx" type="button">✕</button></div>
-<p class="meta" style="margin:10px 0">Wer hier steht, darf die Liste sehen und bearbeiten.</p>
+<div class="bar" style="padding-top:0;background:transparent"><h2 id="frtitle">👥 Freunde</h2><button class="btn" id="frx" type="button">✕</button></div>
+<p class="meta" style="margin:10px 0" id="frinfo">Wer hier steht, darf die Liste sehen und bearbeiten.</p>
 <label for="fr_name" style="margin-top:0">Dein Name (sehen die anderen bei Besuchen und Bewertungen)</label><div style="display:flex;gap:8px;margin-bottom:14px"><input id="fr_name" type="text" placeholder="z. B. Markus" maxlength="30"><button class="btn" id="fr_nsave" type="button">Speichern</button></div><div id="frlist"></div>
-<div class="visbox" style="margin-top:14px"><div class="meta" style="margin-bottom:6px"><b>💬 Per WhatsApp einladen</b> – nur mit Namen, keine E-Mail nötig. Dein Freund bekommt einen persönlichen Link und registriert sich selbst.</div><div style="display:flex;gap:8px"><input id="inv_name" type="text" placeholder="Name, z. B. Tom" maxlength="30"><button class="btn wa" id="inv_go" type="button">Einladen</button></div><div id="invlist"></div></div>
-<div class="meta" style="margin-top:12px">Oder E-Mail-Adresse direkt freischalten:</div>
-<div style="display:flex;gap:8px;margin-top:6px"><input id="fr_mail" type="email" placeholder="freund@example.de" autocapitalize="off" spellcheck="false"><button class="btn pri" id="fr_add" type="button">Hinzufügen</button></div>
+<div class="visbox adm" style="margin-top:14px"><div class="meta" style="margin-bottom:6px"><b>💬 Per WhatsApp einladen</b> – nur mit Namen, keine E-Mail nötig. Dein Freund bekommt einen persönlichen Link und registriert sich selbst.</div><div style="display:flex;gap:8px"><input id="inv_name" type="text" placeholder="Name, z. B. Tom" maxlength="30"><button class="btn wa" id="inv_go" type="button">Einladen</button></div><div id="invlist"></div></div>
+<div class="meta adm" style="margin-top:12px">Oder E-Mail-Adresse direkt freischalten:</div>
+<div class="adm" style="display:flex;gap:8px;margin-top:6px"><input id="fr_mail" type="email" placeholder="freund@example.de" autocapitalize="off" spellcheck="false"><button class="btn pri" id="fr_add" type="button">Hinzufügen</button></div>
 <p class="meta" style="margin:16px 0 0">Angemeldet als <b id="fr_me"></b> · <a href="#" id="fr_out">Abmelden</a></p>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/dist/umd/supabase.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2.110.1/dist/umd/supabase.js';document.head.appendChild(s)"></script>
@@ -492,7 +493,7 @@ function startData(){if(started)return;started=true;COL=COLX;AS=ASX;HDOC=HDOCX;
  loadHome();addFriendsButton();addPasteButton();loadMembers().then(function(){return Promise.all([loadVisits(),loadRatings()])});document.addEventListener("visibilitychange",function(){if(!document.hidden){loadMembers();loadVisits();loadRatings()}})}
 
 /* ---------- Restaurant aus Text einfügen ---------- */
-function addPasteButton(){if($("pastebtn"))return;var b=document.createElement("button");b.className="btn";b.id="pastebtn";b.type="button";b.textContent="📋 Aus Text einfügen";var f=document.querySelector(".foot");f.insertBefore(b,$("frbtn")||$("geoall"));b.onclick=function(){$("pastetxt").value="";$("pastedlg").classList.add("show")}}
+function addPasteButton(){if($("pastebtn"))return;var b=document.createElement("button");b.className="btn";b.id="pastebtn";b.classList.add("adm");b.type="button";b.textContent="📋 Aus Text einfügen";var f=document.querySelector(".foot");f.insertBefore(b,$("frbtn")||$("geoall"));b.onclick=function(){$("pastetxt").value="";if(!ADMIN)return;$("pastedlg").classList.add("show")}}
 function parsePaste(t){t=String(t||"").replace(/[“”„]/g,'"').trim();var a=t.search(/[\[{]/),z=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));if(a<0||z<a)throw 0;var j=JSON.parse(t.slice(a,z+1));return Array.isArray(j)?j:[j]}
 $("pastex").onclick=function(){$("pastedlg").classList.remove("show")};
 $("pasteclip").onclick=function(){try{navigator.clipboard.readText().then(function(t){$("pastetxt").value=t}).catch(function(){toast("Bitte lange ins Feld tippen und „Einsetzen“ wählen.",true)})}catch(e){toast("Bitte lange ins Feld tippen und „Einsetzen“ wählen.",true)}};
@@ -511,8 +512,8 @@ $("pastego").onclick=function(){var list;try{list=parsePaste($("pastetxt").value
 
 /* ---------- Freunde freischalten ---------- */
 function addFriendsButton(){if($("frbtn"))return;var b=document.createElement("button");b.className="btn";b.id="frbtn";b.type="button";b.textContent="👥 Freunde";var f=document.querySelector(".foot");f.insertBefore(b,$("geoall"));b.onclick=openFriends}
-function openFriends(){drawInvites();$("fr_me").textContent=ME?ME.email:"";$("fr_name").value=(ME&&MEM[String(ME.email).toLowerCase()])||"";$("frdlg").classList.add("show");drawFriends()}
-function drawFriends(){$("frlist").innerHTML='<p class="meta">Lade …</p>';q(sb.from("members").select("*").order("email")).then(function(rows){$("frlist").innerHTML=(rows||[]).map(function(r){var me=ME&&r.email===String(ME.email).toLowerCase();return '<div class="mrow"><span>'+(r.name?'<b>'+esc(r.name)+'</b> · ':'')+esc(r.email)+(me?' <span class="meta">(du)</span>':'')+'</span>'+(me?'':'<span style="display:flex;gap:6px;flex:none"><button class="btn wa" type="button" data-wa="'+esc(r.email)+'" aria-label="Per WhatsApp einladen">💬 WhatsApp</button><button class="btn del" type="button" data-rm="'+esc(r.email)+'" aria-label="Entfernen">✕</button></span>')+'</div>'}).join("")||'<p class="meta">Noch niemand.</p>'}).catch(function(e){$("frlist").innerHTML='<p class="meta">'+esc(errText(e))+'</p>'})}
+function openFriends(){if(ADMIN)drawInvites();$("fr_me").textContent=ME?ME.email:"";$("fr_name").value=(ME&&MEM[String(ME.email).toLowerCase()])||"";$("frdlg").classList.add("show");drawFriends()}
+function drawFriends(){$("frlist").innerHTML='<p class="meta">Lade …</p>';q(sb.from("members").select("*").order("email")).then(function(rows){$("frlist").innerHTML=(rows||[]).map(function(r){var me=ME&&r.email===String(ME.email).toLowerCase();return '<div class="mrow"><span>'+(r.name?'<b>'+esc(r.name)+'</b> · ':'')+esc(r.email)+(r.is_admin?' <span class="meta">(Admin)</span>':'')+(me?' <span class="meta">(du)</span>':'')+'</span>'+(me?'':'<span class="adm" style="display:flex;gap:6px;flex:none"><button class="btn wa" type="button" data-wa="'+esc(r.email)+'" aria-label="Per WhatsApp einladen">💬 WhatsApp</button><button class="btn del" type="button" data-rm="'+esc(r.email)+'" aria-label="Entfernen">✕</button></span>')+'</div>'}).join("")||'<p class="meta">Noch niemand.</p>'}).catch(function(e){$("frlist").innerHTML='<p class="meta">'+esc(errText(e))+'</p>'})}
 $("frlist").onclick=function(e){var w=e.target.closest("[data-wa]");if(w){inviteWA(w.getAttribute("data-wa"));return}var m=e.target.getAttribute("data-rm");if(!m)return;ask(m+" wirklich entfernen? Die Person kann die Liste dann nicht mehr sehen.","Entfernen").then(function(y){if(!y)return;q(sb.from("members").delete().eq("email",m)).then(drawFriends).catch(function(e){toast(errText(e),true)})})};
 $("fr_add").onclick=function(){var m=$("fr_mail").value.trim().toLowerCase();if(!m||m.indexOf("@")<0){toast("Bitte eine E-Mail-Adresse eingeben.",true);return}q(sb.from("members").insert({email:m})).then(function(){$("fr_mail").value="";drawFriends();toast(m+" ist freigeschaltet ✓");return ask(m+" ist freigeschaltet. Jetzt per WhatsApp den Link zur App schicken?","💬 WhatsApp öffnen").then(function(y){if(y)inviteWA(m)})}).catch(function(e){toast(/duplicate|23505/.test(e.message||e.code)?"Diese E-Mail steht schon in der Liste.":errText(e),true)})};
 $("frx").onclick=function(){$("frdlg").classList.remove("show")};
@@ -545,9 +546,10 @@ $("list").addEventListener("click",function(e){var b=e.target.closest("[data-vis
 ["input","change"].forEach(function(ev){var el=$("vis");if(el)el.addEventListener(ev,render)});
 
 /* ---------- Namen & Bewertungen (für alle sichtbar) ---------- */
-var MEM={},RAT={},RAT_OK=false;
+var MEM={},RAT={},RAT_OK=false,ADMIN=false;
+function setAdmin(){document.body.classList.toggle("admin",ADMIN);var b=$("frbtn");if(b)b.textContent=ADMIN?"👥 Freunde":"👤 Mein Profil";$("frtitle").textContent=ADMIN?"👥 Freunde":"👤 Mein Profil";$("frinfo").textContent=ADMIN?"Wer hier steht, darf die Liste sehen und bearbeiten. Nur du als Admin kannst Freunde einladen und entfernen.":"Diese Personen nutzen die Restaurant-Liste gemeinsam. Neue Freunde lädt der Admin ein."}
 function whoName(x){var e=String(x.email||"").toLowerCase();if(ME&&x.user_id===ME.id&&!e)e=String(ME.email).toLowerCase();return MEM[e]||(e?e.split("@")[0]:"Ich")}
-function loadMembers(){return q(sb.from("members").select("*")).then(function(rows){MEM={};(rows||[]).forEach(function(m){if(m.name)MEM[m.email]=m.name})}).catch(function(){})}
+function loadMembers(){return q(sb.from("members").select("*")).then(function(rows){MEM={};rows=rows||[];var hasCol=rows.some(function(m){return "is_admin" in m}),me=ME?String(ME.email).toLowerCase():"";ADMIN=!hasCol||rows.some(function(m){return m.email===me&&m.is_admin});setAdmin();(rows||[]).forEach(function(m){if(m.name)MEM[m.email]=m.name})}).catch(function(){})}
 $("fr_nsave").onclick=function(){var n=$("fr_name").value.trim().slice(0,30),m=String(ME.email).toLowerCase();q(sb.from("members").update({name:n||null}).eq("email",m)).then(function(){if(n)MEM[m]=n;else delete MEM[m];drawFriends();render();toast("Name gespeichert ✓")}).catch(function(e){toast(/name/.test(e.message||"")?"Für Namen fehlt noch ein Datenbank-Schritt.":errText(e),true)})};
 function myRating(id){var l=RAT[id]||[];for(var i=0;i<l.length;i++)if(ME&&l[i].user_id===ME.id)return l[i].stars;return 0}
 function avgOf(id){var l=RAT[id]||[];if(!l.length)return 0;var s=0;l.forEach(function(x){s+=x.stars});return Math.round(s/l.length*10)/10}
