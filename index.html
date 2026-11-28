@@ -384,8 +384,13 @@ $("g_adr").onclick=function(){var a=$("f_adr").value.trim();if(!a){toast("Bitte 
 .mrow span{overflow:hidden;text-overflow:ellipsis}
 #dlg{z-index:60}
 header h1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-header h1 .hb{margin-left:auto;display:flex;gap:6px}
-header h1 .hb .btn{font-size:17px;padding:11px 16px;font-weight:700;border-radius:14px}
+header h1 .hb{display:contents}
+header h1 #recbtn{order:-1}
+header .srow{display:flex;gap:8px;align-items:stretch}
+header .srow #q{flex:1;min-width:0}
+#inbbtn{font-size:19px;padding:0 14px;border-radius:12px;flex:none}
+header h1 .hb .btn{font-size:19px;padding:13px 18px;font-weight:700;border-radius:16px}
+@media(max-width:420px){header h1{font-size:20px;gap:6px}header h1 .hb .btn{font-size:17px;padding:12px 13px}}
 header h1 #recbtn{background:var(--acc);color:#fff;border-color:var(--acc);box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:#fff;font-size:12px;line-height:18px;text-align:center;margin-left:4px}
 #recdlg .box,#inbox .box{max-width:420px;max-height:92vh;overflow:auto}
@@ -617,7 +622,8 @@ var _showLogin=showLogin;showLogin=function(t){_showLogin(t||(INV.t?"Willkommen"
 /* ---------- Empfehlungen ---------- */
 var SUG=[],SUG_SEEN=0;
 function addRecButtons(){if($("recbtn"))return;var h=document.querySelector("header h1"),w=document.createElement("span");w.className="hb";
- w.innerHTML='<button class="btn adm" id="inbbtn" type="button" aria-label="Empfehlungen ansehen">📥<span class="badge" id="inbcnt" style="display:none"></span></button><button class="btn" id="recbtn" type="button">💡 Empfehlen</button>';h.appendChild(w);
+ w.innerHTML='<button class="btn" id="recbtn" type="button">💡 Empfehlen</button>';h.appendChild(w);
+ var qi=$("q"),row=document.createElement("div");row.className="srow";qi.parentNode.insertBefore(row,qi);row.appendChild(qi);var ib=document.createElement("button");ib.className="btn adm";ib.id="inbbtn";ib.type="button";ib.setAttribute("aria-label","Empfehlungen ansehen");ib.innerHTML='📥<span class="badge" id="inbcnt" style="display:none"></span>';row.appendChild(ib);
  $("recbtn").onclick=openRec;$("inbbtn").onclick=openInbox}
 function openRec(){$("rec_link").value="";$("rec_note").value="";$("recform").style.display="";$("recdone").style.display="none";$("recgo").disabled=false;$("recdlg").classList.add("show")}
 $("recx").onclick=$("recclose").onclick=function(){$("recdlg").classList.remove("show")};
