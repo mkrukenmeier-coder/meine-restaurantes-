@@ -383,6 +383,13 @@ $("g_adr").onclick=function(){var a=$("f_adr").value.trim();if(!a){toast("Bitte 
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
 .mrow span{overflow:hidden;text-overflow:ellipsis}
 #dlg{z-index:60}
+header h1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header h1 .hb{margin-left:auto;display:flex;gap:6px}
+header h1 .hb .btn{font-size:14px;padding:7px 11px;font-weight:600}
+.badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--acc);color:#fff;font-size:12px;line-height:18px;text-align:center;margin-left:4px}
+#recdlg .box,#inbox .box{max-width:420px;max-height:92vh;overflow:auto}
+.sug{border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-top:10px}
+.sug a{word-break:break-all}
 body:not(.admin) .adm,body:not(.admin) #exp,body:not(.admin) #imp{display:none!important}
 #frdlg .box{max-height:92vh;overflow:auto}
 .btn.wa{background:#25d366;color:#fff;border-color:#25d366}
@@ -409,10 +416,26 @@ body:not(.admin) .adm,body:not(.admin) #exp,body:not(.admin) #imp{display:none!i
 <div class="bar" style="padding-top:0;background:transparent"><h2 id="frtitle">👥 Freunde</h2><button class="btn" id="frx" type="button">✕</button></div>
 <p class="meta" style="margin:10px 0" id="frinfo">Wer hier steht, darf die Liste sehen und bearbeiten.</p>
 <label for="fr_name" style="margin-top:0">Dein Name (sehen die anderen bei Besuchen und Bewertungen)</label><div style="display:flex;gap:8px;margin-bottom:14px"><input id="fr_name" type="text" placeholder="z. B. Markus" maxlength="30"><button class="btn" id="fr_nsave" type="button">Speichern</button></div><div id="frlist"></div>
+<div class="adm"><label for="fr_phone" style="margin-top:0">Deine WhatsApp-Nummer (damit Freunde dir bei Empfehlungen Bescheid geben können)</label><div style="display:flex;gap:8px;margin-bottom:6px"><input id="fr_phone" type="tel" placeholder="z. B. 0170 1234567" maxlength="25"><button class="btn" id="fr_psave" type="button">Speichern</button></div></div>
 <div class="visbox adm" style="margin-top:14px"><div class="meta" style="margin-bottom:6px"><b>💬 Per WhatsApp einladen</b> – nur mit Namen, keine E-Mail nötig. Dein Freund bekommt einen persönlichen Link und registriert sich selbst.</div><div style="display:flex;gap:8px"><input id="inv_name" type="text" placeholder="Name, z. B. Tom" maxlength="30"><button class="btn wa" id="inv_go" type="button">Einladen</button></div><div id="invlist"></div></div>
 <div class="meta adm" style="margin-top:12px">Oder E-Mail-Adresse direkt freischalten:</div>
 <div class="adm" style="display:flex;gap:8px;margin-top:6px"><input id="fr_mail" type="email" placeholder="freund@example.de" autocapitalize="off" spellcheck="false"><button class="btn pri" id="fr_add" type="button">Hinzufügen</button></div>
 <p class="meta" style="margin:16px 0 0">Angemeldet als <b id="fr_me"></b> · <a href="#" id="fr_out">Abmelden</a></p>
+</div></div>
+<div class="dlg" id="recdlg"><div class="box">
+<div class="bar" style="padding-top:0;background:transparent"><h2>💡 Restaurant empfehlen</h2><button class="btn" id="recx" type="button">✕</button></div>
+<div id="recform">
+<p class="meta" style="margin:10px 0">Kennst du ein gutes Restaurant, das noch fehlt? Füge den Link zur Webseite (oder Google Maps, Instagram …) ein – der Admin trägt es dann ein.</p>
+<label for="rec_link">Link oder Name des Restaurants</label><input id="rec_link" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://… oder „Trattoria XY, Paderborn“">
+<label for="rec_note">Was ist gut daran? (freiwillig)</label><textarea id="rec_note" style="min-height:70px" maxlength="500" placeholder="z. B. Beste Pizza im Umkreis, unbedingt den Burrata probieren"></textarea>
+<div class="acts"><button class="btn" id="recpaste" type="button">Link einfügen</button><button class="btn pri" id="recgo" type="button">Empfehlung senden</button></div>
+</div>
+<div id="recdone" style="display:none"><p style="margin:12px 0">Danke! 🙌 Deine Empfehlung ist angekommen.</p><p class="meta" id="recwa_t" style="margin:0 0 6px"></p><div class="acts"><button class="btn" id="recclose" type="button">Schließen</button><button class="btn wa" id="recwa" type="button">💬 Per WhatsApp Bescheid geben</button></div></div>
+</div></div>
+<div class="dlg" id="inbox"><div class="box">
+<div class="bar" style="padding-top:0;background:transparent"><h2>📥 Empfehlungen</h2><button class="btn" id="inbx" type="button">✕</button></div>
+<p class="meta" style="margin:10px 0">Tippe auf „📋 Für Claude kopieren“ und füge den Text bei Claude ein. Claude schickt dir dann den Text für „Aus Text einfügen“.</p>
+<div id="inblist"></div>
 </div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/dist/umd/supabase.js" onerror="var s=document.createElement('script');s.src='https://unpkg.com/@supabase/supabase-js@2.110.1/dist/umd/supabase.js';document.head.appendChild(s)"></script>
 <script>
@@ -490,7 +513,7 @@ function startData(){if(started)return;started=true;COL=COLX;AS=ASX;HDOC=HDOCX;
  loadAll().catch(function(e){status((e.code==="not_granted"?"Kein Zugriff auf die Liste.":"Laden fehlgeschlagen – bitte App neu öffnen.")+" (Fehler: "+(e.message||e.code||"unbekannt")+")")});
  try{sb.channel("restaurants-live").on("postgres_changes",{event:"*",schema:"public",table:"restaurants"},function(){clearTimeout(rt);rt=setTimeout(function(){loadAll().catch(function(){})},400)}).subscribe()}catch(e){}
  document.addEventListener("visibilitychange",function(){if(!document.hidden)loadAll().catch(function(){})});
- loadHome();addFriendsButton();addPasteButton();loadMembers().then(function(){return Promise.all([loadVisits(),loadRatings()])});document.addEventListener("visibilitychange",function(){if(!document.hidden){loadMembers();loadVisits();loadRatings()}})}
+ loadHome();addFriendsButton();addPasteButton();addRecButtons();loadMembers().then(function(){loadSug(true);return Promise.all([loadVisits(),loadRatings()])});document.addEventListener("visibilitychange",function(){if(!document.hidden){loadMembers().then(function(){loadSug(true)});loadVisits();loadRatings()}})}
 
 /* ---------- Restaurant aus Text einfügen ---------- */
 function addPasteButton(){if($("pastebtn"))return;var b=document.createElement("button");b.className="btn";b.id="pastebtn";b.classList.add("adm");b.type="button";b.textContent="📋 Aus Text einfügen";var f=document.querySelector(".foot");f.insertBefore(b,$("frbtn")||$("geoall"));b.onclick=function(){$("pastetxt").value="";if(!ADMIN)return;$("pastedlg").classList.add("show")}}
@@ -512,7 +535,7 @@ $("pastego").onclick=function(){var list;try{list=parsePaste($("pastetxt").value
 
 /* ---------- Freunde freischalten ---------- */
 function addFriendsButton(){if($("frbtn"))return;var b=document.createElement("button");b.className="btn";b.id="frbtn";b.type="button";b.textContent="👥 Freunde";var f=document.querySelector(".foot");f.insertBefore(b,$("geoall"));b.onclick=openFriends}
-function openFriends(){if(ADMIN)drawInvites();$("fr_me").textContent=ME?ME.email:"";$("fr_name").value=(ME&&MEM[String(ME.email).toLowerCase()])||"";$("frdlg").classList.add("show");drawFriends()}
+function openFriends(){if(ADMIN)drawInvites();var mr=MROWS.filter(function(m){return ME&&m.email===String(ME.email).toLowerCase()})[0];$("fr_phone").value=(mr&&mr.phone)||"";$("fr_me").textContent=ME?ME.email:"";$("fr_name").value=(ME&&MEM[String(ME.email).toLowerCase()])||"";$("frdlg").classList.add("show");drawFriends()}
 function drawFriends(){$("frlist").innerHTML='<p class="meta">Lade …</p>';q(sb.from("members").select("*").order("email")).then(function(rows){$("frlist").innerHTML=(rows||[]).map(function(r){var me=ME&&r.email===String(ME.email).toLowerCase();return '<div class="mrow"><span>'+(r.name?'<b>'+esc(r.name)+'</b> · ':'')+esc(r.email)+(r.is_admin?' <span class="meta">(Admin)</span>':'')+(me?' <span class="meta">(du)</span>':'')+'</span>'+(me?'':'<span class="adm" style="display:flex;gap:6px;flex:none"><button class="btn wa" type="button" data-wa="'+esc(r.email)+'" aria-label="Per WhatsApp einladen">💬 WhatsApp</button><button class="btn del" type="button" data-rm="'+esc(r.email)+'" aria-label="Entfernen">✕</button></span>')+'</div>'}).join("")||'<p class="meta">Noch niemand.</p>'}).catch(function(e){$("frlist").innerHTML='<p class="meta">'+esc(errText(e))+'</p>'})}
 $("frlist").onclick=function(e){var w=e.target.closest("[data-wa]");if(w){inviteWA(w.getAttribute("data-wa"));return}var m=e.target.getAttribute("data-rm");if(!m)return;ask(m+" wirklich entfernen? Die Person kann die Liste dann nicht mehr sehen.","Entfernen").then(function(y){if(!y)return;q(sb.from("members").delete().eq("email",m)).then(drawFriends).catch(function(e){toast(errText(e),true)})})};
 $("fr_add").onclick=function(){var m=$("fr_mail").value.trim().toLowerCase();if(!m||m.indexOf("@")<0){toast("Bitte eine E-Mail-Adresse eingeben.",true);return}q(sb.from("members").insert({email:m})).then(function(){$("fr_mail").value="";drawFriends();toast(m+" ist freigeschaltet ✓");return ask(m+" ist freigeschaltet. Jetzt per WhatsApp den Link zur App schicken?","💬 WhatsApp öffnen").then(function(y){if(y)inviteWA(m)})}).catch(function(e){toast(/duplicate|23505/.test(e.message||e.code)?"Diese E-Mail steht schon in der Liste.":errText(e),true)})};
@@ -546,10 +569,10 @@ $("list").addEventListener("click",function(e){var b=e.target.closest("[data-vis
 ["input","change"].forEach(function(ev){var el=$("vis");if(el)el.addEventListener(ev,render)});
 
 /* ---------- Namen & Bewertungen (für alle sichtbar) ---------- */
-var MEM={},RAT={},RAT_OK=false,ADMIN=false;
+var MEM={},MROWS=[],RAT={},RAT_OK=false,ADMIN=false;
 function setAdmin(){document.body.classList.toggle("admin",ADMIN);var b=$("frbtn");if(b)b.textContent=ADMIN?"👥 Freunde":"👤 Mein Profil";$("frtitle").textContent=ADMIN?"👥 Freunde":"👤 Mein Profil";$("frinfo").textContent=ADMIN?"Wer hier steht, darf die Liste sehen und bearbeiten. Nur du als Admin kannst Freunde einladen und entfernen.":"Diese Personen nutzen die Restaurant-Liste gemeinsam. Neue Freunde lädt der Admin ein."}
 function whoName(x){var e=String(x.email||"").toLowerCase();if(ME&&x.user_id===ME.id&&!e)e=String(ME.email).toLowerCase();return MEM[e]||(e?e.split("@")[0]:"Ich")}
-function loadMembers(){return q(sb.from("members").select("*")).then(function(rows){MEM={};rows=rows||[];var hasCol=rows.some(function(m){return "is_admin" in m}),me=ME?String(ME.email).toLowerCase():"";ADMIN=!hasCol||rows.some(function(m){return m.email===me&&m.is_admin});setAdmin();(rows||[]).forEach(function(m){if(m.name)MEM[m.email]=m.name})}).catch(function(){})}
+function loadMembers(){return q(sb.from("members").select("*")).then(function(rows){MEM={};rows=rows||[];var hasCol=rows.some(function(m){return "is_admin" in m}),me=ME?String(ME.email).toLowerCase():"";ADMIN=!hasCol||rows.some(function(m){return m.email===me&&m.is_admin});setAdmin();MROWS=rows;(rows||[]).forEach(function(m){if(m.name)MEM[m.email]=m.name})}).catch(function(){})}
 $("fr_nsave").onclick=function(){var n=$("fr_name").value.trim().slice(0,30),m=String(ME.email).toLowerCase();q(sb.from("members").update({name:n||null}).eq("email",m)).then(function(){if(n)MEM[m]=n;else delete MEM[m];drawFriends();render();toast("Name gespeichert ✓")}).catch(function(e){toast(/name/.test(e.message||"")?"Für Namen fehlt noch ein Datenbank-Schritt.":errText(e),true)})};
 function myRating(id){var l=RAT[id]||[];for(var i=0;i<l.length;i++)if(ME&&l[i].user_id===ME.id)return l[i].stars;return 0}
 function avgOf(id){var l=RAT[id]||[];if(!l.length)return 0;var s=0;l.forEach(function(x){s+=x.stars});return Math.round(s/l.length*10)/10}
@@ -589,6 +612,44 @@ function inviteWA(mail){var me=(ME&&MEM[String(ME.email).toLowerCase()])||"";
  waOpen(t)}
 (function(){try{var m=new URLSearchParams(location.search).get("mail");if(m&&m.indexOf("@")>0){$("a_mail").value=m.trim().toLowerCase();window.__INVITED=true}}catch(e){}})();
 var _showLogin=showLogin;showLogin=function(t){_showLogin(t||(INV.t?"Willkommen"+(INV.n?" "+INV.n:"")+"! Du wurdest eingeladen. Gib deine E-Mail-Adresse ein, wähle ein Passwort (mindestens 6 Zeichen) und tippe auf „Konto erstellen“. Hast du schon ein Konto, tippe auf „Anmelden“.":window.__INVITED?"Willkommen! Du wurdest eingeladen. Wähle ein Passwort (mindestens 6 Zeichen) und tippe auf „Konto erstellen“. Hast du schon ein Konto, tippe auf „Anmelden“.":""))};
+
+/* ---------- Empfehlungen ---------- */
+var SUG=[],SUG_SEEN=0;
+function addRecButtons(){if($("recbtn"))return;var h=document.querySelector("header h1"),w=document.createElement("span");w.className="hb";
+ w.innerHTML='<button class="btn adm" id="inbbtn" type="button" aria-label="Empfehlungen ansehen">📥<span class="badge" id="inbcnt" style="display:none"></span></button><button class="btn" id="recbtn" type="button">💡 Empfehlen</button>';h.appendChild(w);
+ $("recbtn").onclick=openRec;$("inbbtn").onclick=openInbox}
+function openRec(){$("rec_link").value="";$("rec_note").value="";$("recform").style.display="";$("recdone").style.display="none";$("recgo").disabled=false;$("recdlg").classList.add("show")}
+$("recx").onclick=$("recclose").onclick=function(){$("recdlg").classList.remove("show")};
+$("recpaste").onclick=function(){try{navigator.clipboard.readText().then(function(t){$("rec_link").value=t.trim()}).catch(function(){toast("Bitte lange ins Feld tippen und „Einsetzen“ wählen.",true)})}catch(e){toast("Bitte lange ins Feld tippen und „Einsetzen“ wählen.",true)}};
+function adminRow(){return MROWS.filter(function(m){return m.is_admin})[0]||null}
+function waNum(p){p=String(p||"").replace(/[^\d+]/g,"");if(p.indexOf("+")===0)p=p.slice(1);else if(p.indexOf("00")===0)p=p.slice(2);else if(p.indexOf("0")===0)p="49"+p.slice(1);return p.length>=8?p:""}
+var LASTREC=null;
+$("recgo").onclick=function(){var l=$("rec_link").value.trim(),n=$("rec_note").value.trim();if(l.length<3){toast("Bitte einen Link oder Namen eingeben.",true);return}
+ if(/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(l))l=fixUrl(l);var b=this;b.disabled=true;
+ q(sb.from("suggestions").insert({user_id:ME.id,link:l.slice(0,500),note:n?n.slice(0,500):null})).then(function(){LASTREC={l:l,n:n};var a=adminRow(),num=a&&!ADMIN?waNum(a.phone):"";
+  $("recform").style.display="none";$("recdone").style.display="";$("recwa").style.display=num?"":"none";
+  $("recwa_t").textContent=num?"Möchtest du "+(a.name||"dem Admin")+" zusätzlich per WhatsApp Bescheid geben?":(ADMIN?"Sie steht jetzt unter 📥.":"Der Admin sieht sie beim nächsten Öffnen der App.");
+  $("recwa").onclick=function(){var me=(ME&&MEM[String(ME.email).toLowerCase()])||"";waOpenTo(num,"Hallo"+(a.name?" "+a.name:"")+"! 💡 Restaurant-Empfehlung"+(me?" von "+me:"")+":\n"+l+(n?"\n\n„"+n+"“":"")+"\n\n(Steht auch in der App unter 📥 Empfehlungen.)");$("recdlg").classList.remove("show")};
+  if(ADMIN)loadSug(false)}).catch(function(e){b.disabled=false;toast(/suggestions|42P01|PGRST205/.test((e.message||"")+e.code)?"Für Empfehlungen fehlt noch ein Datenbank-Schritt.":errText(e),true)})};
+function waOpenTo(num,t){var u="https://wa.me/"+num+"?text="+encodeURIComponent(t);var w=null;try{w=window.open(u,"_blank")}catch(e){}if(!w)location.href=u}
+function loadSug(notify){if(!ADMIN){var c=$("inbcnt");if(c)c.style.display="none";return Promise.resolve()}
+ return q(sb.from("suggestions").select("*").order("created_at",{ascending:false})).then(function(rows){SUG=rows||[];var c=$("inbcnt");c.textContent=SUG.length;c.style.display=SUG.length?"":"none";
+  var seen=0;try{seen=+localStorage.getItem("sug_seen")||0}catch(e){}var neu=SUG.filter(function(x){return new Date(x.created_at).getTime()>seen}).length;
+  if(notify&&neu)toast("📥 "+(neu===1?"1 neue Empfehlung":neu+" neue Empfehlungen")+" – tippe oben auf 📥");
+  if($("inbox").classList.contains("show"))drawInbox()}).catch(function(){})}
+function openInbox(){drawInbox();$("inbox").classList.add("show");try{localStorage.setItem("sug_seen",String(Date.now()))}catch(e){}}
+$("inbx").onclick=function(){$("inbox").classList.remove("show")};
+function isUrl(l){return /^https?:\/\//i.test(l)}
+function drawInbox(){$("inblist").innerHTML=SUG.length?SUG.map(function(x){var who=whoName(x);
+ return '<div class="sug"><div class="meta">💡 <b>'+esc(who)+'</b> · '+dmy(String(x.created_at).slice(0,10))+'</div><div style="margin:6px 0">'+(isUrl(x.link)?'<a href="'+esc(x.link)+'" target="_blank" rel="noopener">'+esc(x.link)+'</a>':'<b>'+esc(x.link)+'</b>')+'</div>'+(x.note?'<div class="meta" style="margin-bottom:6px">„'+esc(x.note)+'“</div>':'')+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="button" data-scopy="'+esc(x.id)+'">📋 Für Claude kopieren</button><button class="btn" type="button" data-sdone="'+esc(x.id)+'">✓ Erledigt</button></div></div>'}).join(""):'<p class="meta">Keine offenen Empfehlungen. 🎉</p>'}
+$("inblist").onclick=function(e){var b=e.target.closest("[data-scopy],[data-sdone]");if(!b)return;
+ if(b.hasAttribute("data-scopy")){var x=SUG.filter(function(s){return s.id===b.getAttribute("data-scopy")})[0];if(!x)return;var t="Bitte trag dieses Restaurant in meine App ein: "+x.link+(x.note?" (Empfehlung von "+whoName(x)+": "+x.note+")":" (Empfehlung von "+whoName(x)+")");
+  var ok=function(){toast("Kopiert ✓ – jetzt bei Claude einfügen")};try{navigator.clipboard.writeText(t).then(ok).catch(function(){fallbackCopy(t)&&ok()})}catch(er){fallbackCopy(t)&&ok()}return}
+ var id=b.getAttribute("data-sdone");q(sb.from("suggestions").delete().eq("id",id)).then(function(){toast("Erledigt ✓");return loadSug(false)}).then(drawInbox).catch(function(er){toast(errText(er),true)})};
+function fallbackCopy(t){try{var a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;top:0;opacity:0";document.body.appendChild(a);a.focus();a.select();a.setSelectionRange(0,t.length);var r=document.execCommand("copy");a.remove();if(!r)prompt("Bitte kopieren:",t);return true}catch(e){prompt("Bitte kopieren:",t);return true}}
+$("fr_psave").onclick=function(){var ph=$("fr_phone").value.trim().slice(0,25),m=String(ME.email).toLowerCase();if(ph&&!waNum(ph)){toast("Bitte eine gültige Handynummer eingeben.",true);return}
+ q(sb.from("members").update({phone:ph||null}).eq("email",m)).then(function(){return loadMembers()}).then(function(){toast("Nummer gespeichert ✓")}).catch(function(e){toast(/phone/.test(e.message||"")?"Für die Nummer fehlt noch ein Datenbank-Schritt.":errText(e),true)})};
 
 /* ---------- Start ---------- */
 (function boot(n){

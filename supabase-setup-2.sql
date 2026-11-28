@@ -196,3 +196,27 @@ create policy "einladung anlegen" on invites for insert to authenticated
 create policy "einladung loeschen" on invites for delete to authenticated using (public.is_admin());
 
 select email, name, is_admin from members order by is_admin desc, email;
+
+-- Teil 8: Restaurant-Empfehlungen von Freunden, WhatsApp-Nummer des Admins
+alter table members add column if not exists phone text;
+grant update (name, phone) on public.members to authenticated;
+
+create table if not exists suggestions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  email text not null default lower(coalesce(auth.jwt()->>'email', '')),
+  link text not null check (length(link) between 3 and 500),
+  note text check (note is null or length(note) <= 500),
+  created_at timestamptz not null default now()
+);
+alter table suggestions enable row level security;
+drop policy if exists "empfehlungen lesen" on suggestions;
+drop policy if exists "empfehlung senden" on suggestions;
+drop policy if exists "empfehlung erledigen" on suggestions;
+create policy "empfehlungen lesen" on suggestions for select to authenticated
+  using (public.is_admin() or user_id = auth.uid());
+create policy "empfehlung senden" on suggestions for insert to authenticated
+  with check (public.is_member() and user_id = auth.uid() and email = lower(auth.jwt()->>'email'));
+create policy "empfehlung erledigen" on suggestions for delete to authenticated
+  using (public.is_admin() or user_id = auth.uid());
+grant select, insert, delete on public.suggestions to authenticated;
