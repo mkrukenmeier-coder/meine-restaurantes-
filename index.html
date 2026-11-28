@@ -382,6 +382,8 @@ $("g_adr").onclick=function(){var a=$("f_adr").value.trim();if(!a){toast("Bitte 
 #auth h2{margin:0 0 6px;font-size:22px}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
 .mrow span{overflow:hidden;text-overflow:ellipsis}
+#dlg{z-index:60}
+.btn.wa{background:#25d366;color:#fff;border-color:#25d366}
 .visbox{margin:6px 0 12px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px}
 </style>
 <div class="dlg show" id="auth" style="z-index:40"><div class="box">
@@ -403,7 +405,7 @@ $("g_adr").onclick=function(){var a=$("f_adr").value.trim();if(!a){toast("Bitte 
 </div></div>
 <div class="dlg" id="frdlg"><div class="box">
 <div class="bar" style="padding-top:0;background:transparent"><h2>👥 Freunde</h2><button class="btn" id="frx" type="button">✕</button></div>
-<p class="meta" style="margin:10px 0">Wer hier steht, darf die Liste sehen und bearbeiten. Deine Freunde öffnen danach die App und tippen auf „Konto erstellen“ – mit genau dieser E-Mail-Adresse.</p>
+<p class="meta" style="margin:10px 0">Wer hier steht, darf die Liste sehen und bearbeiten. Trag die E-Mail-Adresse deines Freundes ein und schick ihm dann mit „💬 WhatsApp“ den Link zur App.</p>
 <label for="fr_name" style="margin-top:0">Dein Name (sehen die anderen bei Besuchen und Bewertungen)</label><div style="display:flex;gap:8px;margin-bottom:14px"><input id="fr_name" type="text" placeholder="z. B. Markus" maxlength="30"><button class="btn" id="fr_nsave" type="button">Speichern</button></div><div id="frlist"></div>
 <div style="display:flex;gap:8px;margin-top:12px"><input id="fr_mail" type="email" placeholder="freund@example.de" autocapitalize="off" spellcheck="false"><button class="btn pri" id="fr_add" type="button">Hinzufügen</button></div>
 <p class="meta" style="margin:16px 0 0">Angemeldet als <b id="fr_me"></b> · <a href="#" id="fr_out">Abmelden</a></p>
@@ -506,9 +508,9 @@ $("pastego").onclick=function(){var list;try{list=parsePaste($("pastetxt").value
 /* ---------- Freunde freischalten ---------- */
 function addFriendsButton(){if($("frbtn"))return;var b=document.createElement("button");b.className="btn";b.id="frbtn";b.type="button";b.textContent="👥 Freunde";var f=document.querySelector(".foot");f.insertBefore(b,$("geoall"));b.onclick=openFriends}
 function openFriends(){$("fr_me").textContent=ME?ME.email:"";$("fr_name").value=(ME&&MEM[String(ME.email).toLowerCase()])||"";$("frdlg").classList.add("show");drawFriends()}
-function drawFriends(){$("frlist").innerHTML='<p class="meta">Lade …</p>';q(sb.from("members").select("*").order("email")).then(function(rows){$("frlist").innerHTML=(rows||[]).map(function(r){var me=ME&&r.email===String(ME.email).toLowerCase();return '<div class="mrow"><span>'+(r.name?'<b>'+esc(r.name)+'</b> · ':'')+esc(r.email)+(me?' <span class="meta">(du)</span>':'')+'</span>'+(me?'':'<button class="btn del" type="button" data-rm="'+esc(r.email)+'">Entfernen</button>')+'</div>'}).join("")||'<p class="meta">Noch niemand.</p>'}).catch(function(e){$("frlist").innerHTML='<p class="meta">'+esc(errText(e))+'</p>'})}
-$("frlist").onclick=function(e){var m=e.target.getAttribute("data-rm");if(!m)return;ask(m+" wirklich entfernen? Die Person kann die Liste dann nicht mehr sehen.","Entfernen").then(function(y){if(!y)return;q(sb.from("members").delete().eq("email",m)).then(drawFriends).catch(function(e){toast(errText(e),true)})})};
-$("fr_add").onclick=function(){var m=$("fr_mail").value.trim().toLowerCase();if(!m||m.indexOf("@")<0){toast("Bitte eine E-Mail-Adresse eingeben.",true);return}q(sb.from("members").insert({email:m})).then(function(){$("fr_mail").value="";drawFriends();toast(m+" ist freigeschaltet ✓")}).catch(function(e){toast(/duplicate|23505/.test(e.message||e.code)?"Diese E-Mail steht schon in der Liste.":errText(e),true)})};
+function drawFriends(){$("frlist").innerHTML='<p class="meta">Lade …</p>';q(sb.from("members").select("*").order("email")).then(function(rows){$("frlist").innerHTML=(rows||[]).map(function(r){var me=ME&&r.email===String(ME.email).toLowerCase();return '<div class="mrow"><span>'+(r.name?'<b>'+esc(r.name)+'</b> · ':'')+esc(r.email)+(me?' <span class="meta">(du)</span>':'')+'</span>'+(me?'':'<span style="display:flex;gap:6px;flex:none"><button class="btn wa" type="button" data-wa="'+esc(r.email)+'" aria-label="Per WhatsApp einladen">💬 WhatsApp</button><button class="btn del" type="button" data-rm="'+esc(r.email)+'" aria-label="Entfernen">✕</button></span>')+'</div>'}).join("")||'<p class="meta">Noch niemand.</p>'}).catch(function(e){$("frlist").innerHTML='<p class="meta">'+esc(errText(e))+'</p>'})}
+$("frlist").onclick=function(e){var w=e.target.closest("[data-wa]");if(w){inviteWA(w.getAttribute("data-wa"));return}var m=e.target.getAttribute("data-rm");if(!m)return;ask(m+" wirklich entfernen? Die Person kann die Liste dann nicht mehr sehen.","Entfernen").then(function(y){if(!y)return;q(sb.from("members").delete().eq("email",m)).then(drawFriends).catch(function(e){toast(errText(e),true)})})};
+$("fr_add").onclick=function(){var m=$("fr_mail").value.trim().toLowerCase();if(!m||m.indexOf("@")<0){toast("Bitte eine E-Mail-Adresse eingeben.",true);return}q(sb.from("members").insert({email:m})).then(function(){$("fr_mail").value="";drawFriends();toast(m+" ist freigeschaltet ✓");return ask(m+" ist freigeschaltet. Jetzt per WhatsApp den Link zur App schicken?","💬 WhatsApp öffnen").then(function(y){if(y)inviteWA(m)})}).catch(function(e){toast(/duplicate|23505/.test(e.message||e.code)?"Diese E-Mail steht schon in der Liste.":errText(e),true)})};
 $("frx").onclick=function(){$("frdlg").classList.remove("show")};
 $("fr_out").onclick=function(e){e.preventDefault();sb.auth.signOut().then(function(){location.reload()})};
 
@@ -557,6 +559,14 @@ function saveMyRating(id,n){if(!RAT_OK)return Promise.resolve();var cur=myRating
  return p.then(loadRatings)}
 var _openForm2=openForm;openForm=function(id){_openForm2(id);if(RAT_OK){rating=id?myRating(id):0;drawPick()}};
 (function(){var l=$("pick")&&$("pick").previousElementSibling;if(l&&l.tagName==="LABEL")l.textContent="Meine Bewertung (nochmal tippen = zurücksetzen)"})();
+
+/* ---------- Einladung per WhatsApp ---------- */
+var APP_URL=location.href.split("#")[0].split("?")[0];
+function inviteWA(mail){var me=(ME&&MEM[String(ME.email).toLowerCase()])||"";
+ var t="Hallo! "+(me?me+" hat":"Ich habe")+" dich für die Restaurant-App freigeschaltet 🍽\n\n1. Öffne diesen Link:\n"+APP_URL+"?mail="+encodeURIComponent(mail)+"\n\n2. Tippe auf „Konto erstellen“ und wähle ein Passwort. Deine E-Mail-Adresse ("+mail+") ist schon eingetragen.\n\n3. Tipp fürs iPhone: In Safari auf Teilen ⬆️ → „Zum Home-Bildschirm“. Android: im Chrome-Menü ⋮ → „Zum Startbildschirm hinzufügen“. Dann hast du sie wie eine richtige App.";
+ var u="https://wa.me/?text="+encodeURIComponent(t);var w=null;try{w=window.open(u,"_blank")}catch(e){}if(!w)location.href=u}
+(function(){try{var m=new URLSearchParams(location.search).get("mail");if(m&&m.indexOf("@")>0){$("a_mail").value=m.trim().toLowerCase();window.__INVITED=true}}catch(e){}})();
+var _showLogin=showLogin;showLogin=function(t){_showLogin(t||(window.__INVITED?"Willkommen! Du wurdest eingeladen. Wähle ein Passwort (mindestens 6 Zeichen) und tippe auf „Konto erstellen“. Hast du schon ein Konto, tippe auf „Anmelden“.":""))};
 
 /* ---------- Start ---------- */
 (function boot(n){
