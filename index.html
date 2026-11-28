@@ -404,7 +404,7 @@ $("g_adr").onclick=function(){var a=$("f_adr").value.trim();if(!a){toast("Bitte 
 <div class="dlg" id="frdlg"><div class="box">
 <div class="bar" style="padding-top:0;background:transparent"><h2>👥 Freunde</h2><button class="btn" id="frx" type="button">✕</button></div>
 <p class="meta" style="margin:10px 0">Wer hier steht, darf die Liste sehen und bearbeiten. Deine Freunde öffnen danach die App und tippen auf „Konto erstellen“ – mit genau dieser E-Mail-Adresse.</p>
-<div id="frlist"></div>
+<label for="fr_name" style="margin-top:0">Dein Name (sehen die anderen bei Besuchen und Bewertungen)</label><div style="display:flex;gap:8px;margin-bottom:14px"><input id="fr_name" type="text" placeholder="z. B. Markus" maxlength="30"><button class="btn" id="fr_nsave" type="button">Speichern</button></div><div id="frlist"></div>
 <div style="display:flex;gap:8px;margin-top:12px"><input id="fr_mail" type="email" placeholder="freund@example.de" autocapitalize="off" spellcheck="false"><button class="btn pri" id="fr_add" type="button">Hinzufügen</button></div>
 <p class="meta" style="margin:16px 0 0">Angemeldet als <b id="fr_me"></b> · <a href="#" id="fr_out">Abmelden</a></p>
 </div></div>
@@ -436,7 +436,7 @@ function applyPhoto(id,b){var mine=PH.id===id||(PH.id==="__new"&&!data.some(func
  var p=PH.file?shrinkTo(PH.file,1400).then(function(bl){return ASX.upload(bl)}).then(function(r){return r.url}):Promise.resolve(fixUrl($("f_photo").value));
  return p.then(function(u){b.photo=u||"";PH.file=null;return b})}
 var COLX={doc:function(id){return{
- set:function(body){var b=JSON.parse(JSON.stringify(body));delete b.id;return applyPhoto(id,b).then(function(b2){return q(sb.from("restaurants").upsert({id:id,data:b2,updated_at:new Date().toISOString()})).then(function(){var i=-1;data.forEach(function(x,j){if(x.id===id)i=j});if(i>=0&&b2.photo!==undefined)data[i].photo=b2.photo})})},
+ set:function(body){var b=JSON.parse(JSON.stringify(body));delete b.id;var myR=null;if(RAT_OK){if($("sheet").classList.contains("show")&&(PH.id===id||PH.id==="__new"))myR=b.rating||0;delete b.rating}return (myR===null?Promise.resolve():saveMyRating(id,myR)).then(function(){return applyPhoto(id,b)}).then(function(b2){return q(sb.from("restaurants").upsert({id:id,data:b2,updated_at:new Date().toISOString()})).then(function(){var i=-1;data.forEach(function(x,j){if(x.id===id)i=j});if(i>=0&&b2.photo!==undefined)data[i].photo=b2.photo})})},
  delete:function(){return q(sb.from("restaurants").delete().eq("id",id))}}}};
 
 /* ---------- Fotos auf den Karten ---------- */
@@ -483,7 +483,7 @@ function startData(){if(started)return;started=true;COL=COLX;AS=ASX;HDOC=HDOCX;
  loadAll().catch(function(e){status((e.code==="not_granted"?"Kein Zugriff auf die Liste.":"Laden fehlgeschlagen – bitte App neu öffnen.")+" (Fehler: "+(e.message||e.code||"unbekannt")+")")});
  try{sb.channel("restaurants-live").on("postgres_changes",{event:"*",schema:"public",table:"restaurants"},function(){clearTimeout(rt);rt=setTimeout(function(){loadAll().catch(function(){})},400)}).subscribe()}catch(e){}
  document.addEventListener("visibilitychange",function(){if(!document.hidden)loadAll().catch(function(){})});
- loadHome();addFriendsButton();addPasteButton();loadVisits()}
+ loadHome();addFriendsButton();addPasteButton();loadMembers().then(function(){return Promise.all([loadVisits(),loadRatings()])});document.addEventListener("visibilitychange",function(){if(!document.hidden){loadMembers();loadVisits();loadRatings()}})}
 
 /* ---------- Restaurant aus Text einfügen ---------- */
 function addPasteButton(){if($("pastebtn"))return;var b=document.createElement("button");b.className="btn";b.id="pastebtn";b.type="button";b.textContent="📋 Aus Text einfügen";var f=document.querySelector(".foot");f.insertBefore(b,$("frbtn")||$("geoall"));b.onclick=function(){$("pastetxt").value="";$("pastedlg").classList.add("show")}}
@@ -505,8 +505,8 @@ $("pastego").onclick=function(){var list;try{list=parsePaste($("pastetxt").value
 
 /* ---------- Freunde freischalten ---------- */
 function addFriendsButton(){if($("frbtn"))return;var b=document.createElement("button");b.className="btn";b.id="frbtn";b.type="button";b.textContent="👥 Freunde";var f=document.querySelector(".foot");f.insertBefore(b,$("geoall"));b.onclick=openFriends}
-function openFriends(){$("fr_me").textContent=ME?ME.email:"";$("frdlg").classList.add("show");drawFriends()}
-function drawFriends(){$("frlist").innerHTML='<p class="meta">Lade …</p>';q(sb.from("members").select("email").order("email")).then(function(rows){$("frlist").innerHTML=(rows||[]).map(function(r){var me=ME&&r.email===String(ME.email).toLowerCase();return '<div class="mrow"><span>'+esc(r.email)+(me?' <span class="meta">(du)</span>':'')+'</span>'+(me?'':'<button class="btn del" type="button" data-rm="'+esc(r.email)+'">Entfernen</button>')+'</div>'}).join("")||'<p class="meta">Noch niemand.</p>'}).catch(function(e){$("frlist").innerHTML='<p class="meta">'+esc(errText(e))+'</p>'})}
+function openFriends(){$("fr_me").textContent=ME?ME.email:"";$("fr_name").value=(ME&&MEM[String(ME.email).toLowerCase()])||"";$("frdlg").classList.add("show");drawFriends()}
+function drawFriends(){$("frlist").innerHTML='<p class="meta">Lade …</p>';q(sb.from("members").select("*").order("email")).then(function(rows){$("frlist").innerHTML=(rows||[]).map(function(r){var me=ME&&r.email===String(ME.email).toLowerCase();return '<div class="mrow"><span>'+(r.name?'<b>'+esc(r.name)+'</b> · ':'')+esc(r.email)+(me?' <span class="meta">(du)</span>':'')+'</span>'+(me?'':'<button class="btn del" type="button" data-rm="'+esc(r.email)+'">Entfernen</button>')+'</div>'}).join("")||'<p class="meta">Noch niemand.</p>'}).catch(function(e){$("frlist").innerHTML='<p class="meta">'+esc(errText(e))+'</p>'})}
 $("frlist").onclick=function(e){var m=e.target.getAttribute("data-rm");if(!m)return;ask(m+" wirklich entfernen? Die Person kann die Liste dann nicht mehr sehen.","Entfernen").then(function(y){if(!y)return;q(sb.from("members").delete().eq("email",m)).then(drawFriends).catch(function(e){toast(errText(e),true)})})};
 $("fr_add").onclick=function(){var m=$("fr_mail").value.trim().toLowerCase();if(!m||m.indexOf("@")<0){toast("Bitte eine E-Mail-Adresse eingeben.",true);return}q(sb.from("members").insert({email:m})).then(function(){$("fr_mail").value="";drawFriends();toast(m+" ist freigeschaltet ✓")}).catch(function(e){toast(/duplicate|23505/.test(e.message||e.code)?"Diese E-Mail steht schon in der Liste.":errText(e),true)})};
 $("frx").onclick=function(){$("frdlg").classList.remove("show")};
@@ -522,21 +522,41 @@ function visitsOf(id){return VIS[id]||[]}
 function lastVisit(id){var v=visitsOf(id);return v.length?v[0].visited_on:null}
 function visitFilter(r){var el=$("vis"),v=el?el.value:"";if(!v)return true;var l=lastVisit(r.id);if(v==="never")return !l;if(v==="any")return !!l;return !!l&&daysSince(l)>=+v}
 function visitCmp(a,b,so){var la=lastVisit(a.id),lb=lastVisit(b.id);if(so==="f")return visitsOf(b.id).length-visitsOf(a.id).length;if(!la&&!lb)return 0;if(!la)return 1;if(!lb)return -1;return la<lb?-1:la>lb?1:0}
-function loadVisits(){return q(sb.from("visits").select("id,restaurant_id,visited_on").order("visited_on",{ascending:false})).then(function(rows){VIS={};(rows||[]).forEach(function(v){(VIS[v.restaurant_id]=VIS[v.restaurant_id]||[]).push(v)});Object.keys(VIS).forEach(function(k){VIS[k].sort(function(a,b){return a.visited_on<b.visited_on?1:a.visited_on>b.visited_on?-1:0})});VIS_OK=true;render()}).catch(function(e){VIS_OK=false;if(String(e.message||"").indexOf("visits")>=0||e.code==="42P01"||e.code==="PGRST205")status("Für die Besuchs-Funktion fehlt noch ein Datenbank-Schritt.")})}
-function visitHtml(r){var v=visitsOf(r.id),h='<div class="visbox"><div class="meta" style="margin-bottom:6px">Meine Besuche</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" class="vdate" value="'+today()+'" max="'+today()+'" style="width:auto;flex:1;min-width:150px"><button class="btn pri" type="button" data-visit="'+esc(r.id)+'">✅ Ich war hier</button></div>';
- if(v.length)h+='<div style="margin-top:8px">'+v.slice(0,12).map(function(x){return '<div class="mrow" style="padding:6px 0"><span>🗓 '+dmy(x.visited_on)+' <span class="meta">('+ago(daysSince(x.visited_on))+')</span></span><button class="btn" type="button" data-vdel="'+esc(x.id)+'" aria-label="Besuch löschen">✕</button></div>'}).join("")+(v.length>12?'<p class="meta">… und '+(v.length-12)+' frühere</p>':'')+'</div>';
+function loadVisits(){return q(sb.from("visits").select("*").order("visited_on",{ascending:false})).then(function(rows){VIS={};(rows||[]).forEach(function(v){(VIS[v.restaurant_id]=VIS[v.restaurant_id]||[]).push(v)});Object.keys(VIS).forEach(function(k){VIS[k].sort(function(a,b){return a.visited_on<b.visited_on?1:a.visited_on>b.visited_on?-1:0})});VIS_OK=true;render()}).catch(function(e){VIS_OK=false;if(String(e.message||"").indexOf("visits")>=0||e.code==="42P01"||e.code==="PGRST205")status("Für die Besuchs-Funktion fehlt noch ein Datenbank-Schritt.")})}
+function visitHtml(r){var v=visitsOf(r.id),h='<div class="visbox"><div class="meta" style="margin-bottom:6px">Besuche</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" class="vdate" value="'+today()+'" max="'+today()+'" style="width:auto;flex:1;min-width:150px"><button class="btn pri" type="button" data-visit="'+esc(r.id)+'">✅ Ich war hier</button></div>';
+ if(v.length)h+='<div style="margin-top:8px">'+v.slice(0,12).map(function(x){var mine=!x.user_id||(ME&&x.user_id===ME.id);return '<div class="mrow" style="padding:6px 0"><span>🗓 '+dmy(x.visited_on)+' · <b>'+esc(whoName(x))+'</b> <span class="meta">('+ago(daysSince(x.visited_on))+')</span></span>'+(mine?'<button class="btn" type="button" data-vdel="'+esc(x.id)+'" aria-label="Besuch löschen">✕</button>':'')+'</div>'}).join("")+(v.length>12?'<p class="meta">… und '+(v.length-12)+' frühere</p>':'')+'</div>';
  return h+'</div>'}
 var _wireLogos2=wireLogos;
 wireLogos=function(){_wireLogos2();if(!VIS_OK)return;Array.prototype.forEach.call(document.querySelectorAll(".card"),function(c){var id=c.getAttribute("data-id"),r=data.filter(function(x){return x.id===id})[0];if(!r)return;
  var v=visitsOf(id),line=document.createElement("div");line.className="meta";line.style.cssText="font-size:13px;margin-top:2px";
- if(v.length){var d=daysSince(v[0].visited_on);line.textContent="🗓 "+v.length+"× besucht · zuletzt "+ago(d)+" ("+dmy(v[0].visited_on)+")";if(d>=90)line.style.color="var(--acc)"}else line.textContent="🗓 Noch nicht besucht";
+ if(v.length){var d=daysSince(v[0].visited_on);line.textContent="🗓 "+v.length+"× besucht · zuletzt "+ago(d)+" ("+dmy(v[0].visited_on)+(v[0].email?", "+whoName(v[0]):"")+")";if(d>=90)line.style.color="var(--acc)"}else line.textContent="🗓 Noch nicht besucht";
  var tl=c.querySelector(".top .tl > div");if(tl)tl.appendChild(line);
- var det=c.querySelector(".det"),acts=det&&det.querySelector(".acts");if(det){var box=document.createElement("div");box.innerHTML=visitHtml(r);det.insertBefore(box.firstChild,acts)}})};
+ var det=c.querySelector(".det"),acts=det&&det.querySelector(".acts");if(det){var box=document.createElement("div");box.innerHTML=visitHtml(r);det.insertBefore(box.firstChild,acts);if(RAT_OK){var rb=document.createElement("div");rb.innerHTML=ratingHtml(r);det.insertBefore(rb.firstChild,box.firstChild?null:det.querySelector(".visbox"))}}})};
 $("list").addEventListener("click",function(e){var b=e.target.closest("[data-visit],[data-vdel]");if(!b)return;e.stopPropagation();
  if(b.hasAttribute("data-visit")){var id=b.getAttribute("data-visit"),inp=b.parentNode.querySelector(".vdate"),d=(inp&&inp.value)||today();if(d>today())d=today();b.disabled=true;
   q(sb.from("visits").insert({user_id:ME.id,restaurant_id:id,visited_on:d})).then(function(){var r=data.filter(function(x){return x.id===id})[0];toast("Besuch am "+dmy(d)+" gespeichert ✓");openId=id;return loadVisits()}).catch(function(e){b.disabled=false;toast(String(e.message||"").indexOf("visits")>=0||e.code==="42P01"||e.code==="PGRST205"?"Für die Besuchs-Funktion fehlt noch ein Datenbank-Schritt.":errText(e),true)})}
  else{var vid=b.getAttribute("data-vdel");ask("Diesen Besuch löschen?","Löschen").then(function(y){if(!y)return;q(sb.from("visits").delete().eq("id",vid)).then(loadVisits).catch(function(e){toast(errText(e),true)})})}},true);
 ["input","change"].forEach(function(ev){var el=$("vis");if(el)el.addEventListener(ev,render)});
+
+/* ---------- Namen & Bewertungen (für alle sichtbar) ---------- */
+var MEM={},RAT={},RAT_OK=false;
+function whoName(x){var e=String(x.email||"").toLowerCase();if(ME&&x.user_id===ME.id&&!e)e=String(ME.email).toLowerCase();return MEM[e]||(e?e.split("@")[0]:"Ich")}
+function loadMembers(){return q(sb.from("members").select("*")).then(function(rows){MEM={};(rows||[]).forEach(function(m){if(m.name)MEM[m.email]=m.name})}).catch(function(){})}
+$("fr_nsave").onclick=function(){var n=$("fr_name").value.trim().slice(0,30),m=String(ME.email).toLowerCase();q(sb.from("members").update({name:n||null}).eq("email",m)).then(function(){if(n)MEM[m]=n;else delete MEM[m];drawFriends();render();toast("Name gespeichert ✓")}).catch(function(e){toast(/name/.test(e.message||"")?"Für Namen fehlt noch ein Datenbank-Schritt.":errText(e),true)})};
+function myRating(id){var l=RAT[id]||[];for(var i=0;i<l.length;i++)if(ME&&l[i].user_id===ME.id)return l[i].stars;return 0}
+function avgOf(id){var l=RAT[id]||[];if(!l.length)return 0;var s=0;l.forEach(function(x){s+=x.stars});return Math.round(s/l.length*10)/10}
+function loadRatings(){return q(sb.from("ratings").select("*")).then(function(rows){RAT={};(rows||[]).forEach(function(x){(RAT[x.restaurant_id]=RAT[x.restaurant_id]||[]).push(x)});RAT_OK=true;render()}).catch(function(){RAT_OK=false})}
+var _render=render;render=function(){if(RAT_OK)data.forEach(function(r){r.rating=avgOf(r.id)});_render()};
+var _stars=stars;stars=function(n){return _stars(Math.round(n||0))};
+function ratingHtml(r){var l=(RAT[r.id]||[]).slice().sort(function(a,b){return b.stars-a.stars}),a=avgOf(r.id);
+ var h='<div class="visbox"><div class="meta" style="margin-bottom:6px">Bewertungen'+(l.length?' · Ø '+String(a).replace(".",",")+' ★ von '+l.length+(l.length===1?' Person':' Personen'):'')+'</div>';
+ h+=l.length?l.map(function(x){return '<div class="mrow" style="padding:6px 0"><span><b>'+esc(whoName(x))+'</b></span>'+_stars(x.stars)+'</div>'}).join(""):'<p class="meta" style="margin:0">Noch keine Bewertung. Unter „Bearbeiten“ kannst du deine Sterne vergeben.</p>';
+ return h+'</div>'}
+function saveMyRating(id,n){if(!RAT_OK)return Promise.resolve();var cur=myRating(id);if(n===cur)return Promise.resolve();
+ var p=n?q(sb.from("ratings").upsert({user_id:ME.id,restaurant_id:id,stars:n,updated_at:new Date().toISOString()})):q(sb.from("ratings").delete().eq("user_id",ME.id).eq("restaurant_id",id));
+ return p.then(loadRatings)}
+var _openForm2=openForm;openForm=function(id){_openForm2(id);if(RAT_OK){rating=id?myRating(id):0;drawPick()}};
+(function(){var l=$("pick")&&$("pick").previousElementSibling;if(l&&l.tagName==="LABEL")l.textContent="Meine Bewertung (nochmal tippen = zurücksetzen)"})();
 
 /* ---------- Start ---------- */
 (function boot(n){

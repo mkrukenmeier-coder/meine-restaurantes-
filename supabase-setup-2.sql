@@ -74,3 +74,50 @@ drop policy if exists "eigene besuche" on visits;
 create policy "eigene besuche" on visits for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 grant select, insert, delete on public.visits to authenticated;
+
+-- Teil 5: Besuche und Bewertungen für alle sichtbar, Namen
+alter table members add column if not exists name text;
+drop policy if exists "eigenen namen aendern" on members;
+create policy "eigenen namen aendern" on members for update to authenticated
+  using (email = lower(auth.jwt()->>'email')) with check (email = lower(auth.jwt()->>'email'));
+grant update (name) on public.members to authenticated;
+
+alter table visits add column if not exists email text default lower(coalesce(auth.jwt()->>'email', ''));
+update visits v set email = lower(u.email) from auth.users u where u.id = v.user_id and coalesce(v.email, '') = '';
+drop policy if exists "eigene besuche" on visits;
+drop policy if exists "besuche lesen" on visits;
+drop policy if exists "besuch eintragen" on visits;
+drop policy if exists "eigenen besuch loeschen" on visits;
+create policy "besuche lesen" on visits for select to authenticated using (public.is_member());
+create policy "besuch eintragen" on visits for insert to authenticated
+  with check (user_id = auth.uid() and public.is_member() and email = lower(auth.jwt()->>'email'));
+create policy "eigenen besuch loeschen" on visits for delete to authenticated using (user_id = auth.uid());
+
+create table if not exists ratings (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  email text not null default lower(coalesce(auth.jwt()->>'email', '')),
+  restaurant_id text not null,
+  stars int not null check (stars between 1 and 5),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, restaurant_id)
+);
+alter table ratings enable row level security;
+drop policy if exists "bewertungen lesen" on ratings;
+drop policy if exists "bewertung anlegen" on ratings;
+drop policy if exists "bewertung aendern" on ratings;
+drop policy if exists "bewertung loeschen" on ratings;
+create policy "bewertungen lesen" on ratings for select to authenticated using (public.is_member());
+create policy "bewertung anlegen" on ratings for insert to authenticated
+  with check (user_id = auth.uid() and public.is_member() and email = lower(auth.jwt()->>'email'));
+create policy "bewertung aendern" on ratings for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "bewertung loeschen" on ratings for delete to authenticated using (user_id = auth.uid());
+grant select, insert, update, delete on public.ratings to authenticated;
+
+-- bisherige Sterne gehören dem Besitzer (erste freigeschaltete Person)
+insert into ratings (user_id, email, restaurant_id, stars)
+select u.id, lower(u.email), r.id, (r.data->>'rating')::int
+from restaurants r
+join auth.users u on lower(u.email) = (select email from members order by created_at limit 1)
+where coalesce(r.data->>'rating', '') ~ '^[1-5]$'
+on conflict do nothing;
