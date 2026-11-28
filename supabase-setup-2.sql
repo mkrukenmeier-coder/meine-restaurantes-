@@ -60,3 +60,17 @@ grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.restaurants to authenticated;
 grant select, insert, delete on public.members to authenticated;
 grant select, insert, update, delete on public.homes to authenticated;
+
+-- Teil 4: Besuche (jede Person sieht nur ihre eigenen)
+create table if not exists visits (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  restaurant_id text not null,
+  visited_on date not null default current_date,
+  created_at timestamptz not null default now()
+);
+alter table visits enable row level security;
+drop policy if exists "eigene besuche" on visits;
+create policy "eigene besuche" on visits for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant select, insert, delete on public.visits to authenticated;

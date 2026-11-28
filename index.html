@@ -83,7 +83,7 @@ label{display:block;margin:12px 0 4px;font-size:14px;color:var(--mut)}
 <div class="row">
 <select id="km"><option value="">Umkreis: egal</option></select>
 <select id="mins"><option value="0">Sterne: alle</option><option value="5">nur 5 ★</option><option value="4">ab 4 ★</option><option value="3">ab 3 ★</option><option value="2">ab 2 ★</option></select>
-<select id="sort"><option value="r">Beste zuerst</option><option value="d">Nächste zuerst</option><option value="n">A–Z</option></select>
+<select id="sort"><option value="r">Beste zuerst</option><option value="d">Nächste zuerst</option><option value="n">A–Z</option><option value="v">Am längsten nicht besucht</option><option value="f">Am häufigsten besucht</option></select></div><div class="row"><select id="vis"><option value="">Besuche: alle</option><option value="any">Schon besucht</option><option value="never">Noch nie besucht</option><option value="30">Länger als 1 Monat nicht</option><option value="90">Länger als 3 Monate nicht</option><option value="180">Länger als 6 Monate nicht</option><option value="365">Länger als 1 Jahr nicht</option></select>
 </div>
 <div class="locbar"><button class="btn" id="locbtn" type="button">📍 Standort festlegen</button></div>
 <div class="status" id="status"></div>
@@ -192,11 +192,11 @@ function render(){
   var L=data.filter(function(r){
     if(cui&&r.cui!==cui)return false;
     if(dish&&(r.dishes||[]).indexOf(dish)<0)return false;
-    if(mn&&(r.rating||0)<mn)return false;
+    if(mn&&(r.rating||0)<mn)return false;if(window.visitFilter&&!visitFilter(r))return false;
     if(km){var d0=dk(r);if(d0==null||d0>km)return false}
     if(q&&[r.name,r.cui,r.adr,r.menu,r.note,(r.dishes||[]).join(" ")].join(" ").toLowerCase().indexOf(q)<0)return false;
     return true});
-  L.sort(function(a,b){if(so==="n")return String(a.name).localeCompare(b.name,"de");if(so==="d"){var x=dk(a),y=dk(b);return (x==null?1e9:x)-(y==null?1e9:y)}return (b.rating||0)-(a.rating||0)||String(a.name).localeCompare(b.name,"de")});
+  L.sort(function(a,b){if((so==="v"||so==="f")&&window.visitCmp){var vc=visitCmp(a,b,so);if(vc)return vc}if(so==="n")return String(a.name).localeCompare(b.name,"de");if(so==="d"){var x=dk(a),y=dk(b);return (x==null?1e9:x)-(y==null?1e9:y)}return (b.rating||0)-(a.rating||0)||String(a.name).localeCompare(b.name,"de")});
   var noLoc=data.filter(function(r){return !has(r)&&r.adr}).length;
   $("cnt").textContent=L.length+" von "+data.length+" Restaurants"+(UP?" · 📍 Standort aktiv":" · Standort aus")+(noLoc?" · "+noLoc+" ohne Standort":"");
   if(!L.length){$("list").innerHTML='<div class="empty">'+(data.length?((km||so==="d")&&!UP?"Kein Standort bekannt. Tippe oben auf „📍 Standort festlegen“.":"Nichts gefunden – Filter anpassen."):"Noch leer. Tippe unten rechts auf +, um das erste Restaurant einzutragen.")+'</div>';return}
@@ -372,6 +372,7 @@ $("g_adr").onclick=function(){var a=$("f_adr").value.trim();if(!a){toast("Bitte 
 #auth h2{margin:0 0 6px;font-size:22px}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
 .mrow span{overflow:hidden;text-overflow:ellipsis}
+.visbox{margin:6px 0 12px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px}
 </style>
 <div class="dlg show" id="auth" style="z-index:40"><div class="box">
 <h2>🍽 Meine Restaurants</h2>
@@ -472,7 +473,7 @@ function startData(){if(started)return;started=true;COL=COLX;AS=ASX;HDOC=HDOCX;
  loadAll().catch(function(e){status((e.code==="not_granted"?"Kein Zugriff auf die Liste.":"Laden fehlgeschlagen – bitte App neu öffnen.")+" (Fehler: "+(e.message||e.code||"unbekannt")+")")});
  try{sb.channel("restaurants-live").on("postgres_changes",{event:"*",schema:"public",table:"restaurants"},function(){clearTimeout(rt);rt=setTimeout(function(){loadAll().catch(function(){})},400)}).subscribe()}catch(e){}
  document.addEventListener("visibilitychange",function(){if(!document.hidden)loadAll().catch(function(){})});
- loadHome();addFriendsButton();addPasteButton()}
+ loadHome();addFriendsButton();addPasteButton();loadVisits()}
 
 /* ---------- Restaurant aus Text einfügen ---------- */
 function addPasteButton(){if($("pastebtn"))return;var b=document.createElement("button");b.className="btn";b.id="pastebtn";b.type="button";b.textContent="📋 Aus Text einfügen";var f=document.querySelector(".foot");f.insertBefore(b,$("frbtn")||$("geoall"));b.onclick=function(){$("pastetxt").value="";$("pastedlg").classList.add("show")}}
@@ -500,6 +501,32 @@ $("frlist").onclick=function(e){var m=e.target.getAttribute("data-rm");if(!m)ret
 $("fr_add").onclick=function(){var m=$("fr_mail").value.trim().toLowerCase();if(!m||m.indexOf("@")<0){toast("Bitte eine E-Mail-Adresse eingeben.",true);return}q(sb.from("members").insert({email:m})).then(function(){$("fr_mail").value="";drawFriends();toast(m+" ist freigeschaltet ✓")}).catch(function(e){toast(/duplicate|23505/.test(e.message||e.code)?"Diese E-Mail steht schon in der Liste.":errText(e),true)})};
 $("frx").onclick=function(){$("frdlg").classList.remove("show")};
 $("fr_out").onclick=function(e){e.preventDefault();sb.auth.signOut().then(function(){location.reload()})};
+
+/* ---------- Besuche (pro Person) ---------- */
+var VIS={},VIS_OK=false;
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function dmy(s){var p=String(s).split("-");return p[2]+"."+p[1]+"."+p[0]}
+function daysSince(s){var p=String(s).split("-"),d=new Date(+p[0],+p[1]-1,+p[2]),n=new Date();n.setHours(0,0,0,0);return Math.round((n-d)/86400000)}
+function ago(n){if(n<=0)return"heute";if(n===1)return"gestern";if(n<14)return"vor "+n+" Tagen";if(n<60)return"vor "+Math.round(n/7)+" Wochen";if(n<730)return"vor "+Math.round(n/30.4)+" Monaten";return"vor "+Math.round(n/365)+" Jahren"}
+function visitsOf(id){return VIS[id]||[]}
+function lastVisit(id){var v=visitsOf(id);return v.length?v[0].visited_on:null}
+function visitFilter(r){var el=$("vis"),v=el?el.value:"";if(!v)return true;var l=lastVisit(r.id);if(v==="never")return !l;if(v==="any")return !!l;return !!l&&daysSince(l)>=+v}
+function visitCmp(a,b,so){var la=lastVisit(a.id),lb=lastVisit(b.id);if(so==="f")return visitsOf(b.id).length-visitsOf(a.id).length;if(!la&&!lb)return 0;if(!la)return 1;if(!lb)return -1;return la<lb?-1:la>lb?1:0}
+function loadVisits(){return q(sb.from("visits").select("id,restaurant_id,visited_on").order("visited_on",{ascending:false})).then(function(rows){VIS={};(rows||[]).forEach(function(v){(VIS[v.restaurant_id]=VIS[v.restaurant_id]||[]).push(v)});Object.keys(VIS).forEach(function(k){VIS[k].sort(function(a,b){return a.visited_on<b.visited_on?1:a.visited_on>b.visited_on?-1:0})});VIS_OK=true;render()}).catch(function(e){VIS_OK=false;if(String(e.message||"").indexOf("visits")>=0||e.code==="42P01"||e.code==="PGRST205")status("Für die Besuchs-Funktion fehlt noch ein Datenbank-Schritt.")})}
+function visitHtml(r){var v=visitsOf(r.id),h='<div class="visbox"><div class="meta" style="margin-bottom:6px">Meine Besuche</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="date" class="vdate" value="'+today()+'" max="'+today()+'" style="width:auto;flex:1;min-width:150px"><button class="btn pri" type="button" data-visit="'+esc(r.id)+'">✅ Ich war hier</button></div>';
+ if(v.length)h+='<div style="margin-top:8px">'+v.slice(0,12).map(function(x){return '<div class="mrow" style="padding:6px 0"><span>🗓 '+dmy(x.visited_on)+' <span class="meta">('+ago(daysSince(x.visited_on))+')</span></span><button class="btn" type="button" data-vdel="'+esc(x.id)+'" aria-label="Besuch löschen">✕</button></div>'}).join("")+(v.length>12?'<p class="meta">… und '+(v.length-12)+' frühere</p>':'')+'</div>';
+ return h+'</div>'}
+var _wireLogos2=wireLogos;
+wireLogos=function(){_wireLogos2();if(!VIS_OK)return;Array.prototype.forEach.call(document.querySelectorAll(".card"),function(c){var id=c.getAttribute("data-id"),r=data.filter(function(x){return x.id===id})[0];if(!r)return;
+ var v=visitsOf(id),line=document.createElement("div");line.className="meta";line.style.cssText="font-size:13px;margin-top:2px";
+ if(v.length){var d=daysSince(v[0].visited_on);line.textContent="🗓 "+v.length+"× besucht · zuletzt "+ago(d)+" ("+dmy(v[0].visited_on)+")";if(d>=90)line.style.color="var(--acc)"}else line.textContent="🗓 Noch nicht besucht";
+ var tl=c.querySelector(".top .tl > div");if(tl)tl.appendChild(line);
+ var det=c.querySelector(".det"),acts=det&&det.querySelector(".acts");if(det){var box=document.createElement("div");box.innerHTML=visitHtml(r);det.insertBefore(box.firstChild,acts)}})};
+$("list").addEventListener("click",function(e){var b=e.target.closest("[data-visit],[data-vdel]");if(!b)return;e.stopPropagation();
+ if(b.hasAttribute("data-visit")){var id=b.getAttribute("data-visit"),inp=b.parentNode.querySelector(".vdate"),d=(inp&&inp.value)||today();if(d>today())d=today();b.disabled=true;
+  q(sb.from("visits").insert({user_id:ME.id,restaurant_id:id,visited_on:d})).then(function(){var r=data.filter(function(x){return x.id===id})[0];toast("Besuch am "+dmy(d)+" gespeichert ✓");openId=id;return loadVisits()}).catch(function(e){b.disabled=false;toast(String(e.message||"").indexOf("visits")>=0||e.code==="42P01"||e.code==="PGRST205"?"Für die Besuchs-Funktion fehlt noch ein Datenbank-Schritt.":errText(e),true)})}
+ else{var vid=b.getAttribute("data-vdel");ask("Diesen Besuch löschen?","Löschen").then(function(y){if(!y)return;q(sb.from("visits").delete().eq("id",vid)).then(loadVisits).catch(function(e){toast(errText(e),true)})})}},true);
+["input","change"].forEach(function(ev){var el=$("vis");if(el)el.addEventListener(ev,render)});
 
 /* ---------- Start ---------- */
 (function boot(n){
