@@ -368,6 +368,9 @@ $("g_adr").onclick=function(){var a=$("f_adr").value.trim();if(!a){toast("Bitte 
 </script>
 <style>
 .top .tl{flex:1;min-width:0}
+.card .logo{width:72px;height:72px;border-radius:16px}
+.card .logo .ini{font-size:22px}
+@media(max-width:520px){.card .logo{width:58px;height:58px;border-radius:14px}.card .logo .ini{font-size:19px}}
 .card .rc{flex:none;position:relative;width:170px;align-self:stretch;margin:-14px -14px -14px 0;border-radius:0 16px 16px 0;overflow:hidden;background:var(--bd)}
 .card.open .rc{margin-bottom:0;border-radius:0 16px 0 0}
 .card .ph{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
