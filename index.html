@@ -367,7 +367,10 @@ $("g_adr").onclick=function(){var a=$("f_adr").value.trim();if(!a){toast("Bitte 
   geocode(a).then(function(p){fl=p.lat;fg=p.lng;drawGeo();done();toast(p.src==="osm"?"Standort gefunden – jetzt noch speichern.":"Standort nur geschätzt – bitte auf der Karte prüfen und speichern.",p.src!=="osm")}).catch(function(){done();toast("Adresse nicht gefunden. Bitte Schreibweise prüfen.",true)})};
 </script>
 <style>
-.card .ph{display:block;width:calc(100% + 28px);max-width:none;margin:-14px -14px 12px;height:150px;object-fit:cover;border-radius:16px 16px 0 0;background:var(--bd)}
+.top .tl{flex:1;min-width:0}
+.card .rc{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.card .ph{display:block;width:150px;height:100px;object-fit:cover;border-radius:12px;background:var(--bd)}
+@media(max-width:520px){.card .ph{width:104px;height:76px}}
 #auth .box,#frdlg .box{max-width:400px}
 #auth h2{margin:0 0 6px;font-size:22px}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
@@ -431,7 +434,7 @@ var COLX={doc:function(id){return{
 
 /* ---------- Fotos auf den Karten ---------- */
 var _wireLogos=wireLogos;
-wireLogos=function(){_wireLogos();Array.prototype.forEach.call(document.querySelectorAll(".card"),function(c){if(c.querySelector(".ph"))return;var id=c.getAttribute("data-id"),r=data.filter(function(x){return x.id===id})[0];if(!r||!r.photo)return;var im=document.createElement("img");im.className="ph";im.alt="";im.loading="lazy";im.referrerPolicy="no-referrer";im.onerror=function(){im.remove()};im.src=r.photo;c.insertBefore(im,c.firstChild)})};
+wireLogos=function(){_wireLogos();Array.prototype.forEach.call(document.querySelectorAll(".card"),function(c){if(c.querySelector(".ph"))return;var id=c.getAttribute("data-id"),r=data.filter(function(x){return x.id===id})[0];if(!r||!r.photo)return;var im=document.createElement("img");im.className="ph";im.alt="";im.loading="lazy";im.referrerPolicy="no-referrer";im.onerror=function(){im.remove()};im.src=r.photo;var top=c.querySelector(".top"),st=top&&top.querySelector(":scope > .stars");if(!top)return;var rc=document.createElement("div");rc.className="rc";rc.appendChild(im);if(st)rc.appendChild(st);top.appendChild(rc)})};
 
 /* ---------- PDFs aus dem Online-Speicher öffnen ---------- */
 /* (openPdf lädt Adressen, die mit http beginnen, direkt) */
