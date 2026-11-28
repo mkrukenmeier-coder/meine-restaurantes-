@@ -463,7 +463,7 @@ function loadAll(){return q(sb.from("restaurants").select("id,data")).then(funct
  if(!rows.length&&!seeded&&SEED.length){seeded=true;status("Richte die Liste ein …");return q(sb.from("restaurants").upsert(SEED.map(function(r){var b=Object.assign({},r);delete b.id;return{id:r.id,data:b}}))).then(loadAll)}
  data=rows.map(function(r){var o=Object.assign({},r.data);o.id=r.id;return o});saveLocal();render();status("")})}
 function startData(){if(started)return;started=true;COL=COLX;AS=ASX;HDOC=HDOCX;
- loadAll().catch(function(e){status(e.code==="not_granted"?"Kein Zugriff auf die Liste.":"Laden fehlgeschlagen – bitte App neu öffnen.")});
+ loadAll().catch(function(e){status((e.code==="not_granted"?"Kein Zugriff auf die Liste.":"Laden fehlgeschlagen – bitte App neu öffnen.")+" (Fehler: "+(e.message||e.code||"unbekannt")+")")});
  try{sb.channel("restaurants-live").on("postgres_changes",{event:"*",schema:"public",table:"restaurants"},function(){clearTimeout(rt);rt=setTimeout(function(){loadAll().catch(function(){})},400)}).subscribe()}catch(e){}
  document.addEventListener("visibilitychange",function(){if(!document.hidden)loadAll().catch(function(){})});
  loadHome();addFriendsButton()}

@@ -54,3 +54,9 @@ create policy "dateien hochladen" on storage.objects for insert to authenticated
   with check (bucket_id = 'dateien' and public.is_member());
 create policy "dateien loeschen" on storage.objects for delete to authenticated
   using (bucket_id = 'dateien' and public.is_member());
+
+-- Teil 3: Tabellen für angemeldete Nutzer freigeben
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.restaurants to authenticated;
+grant select, insert, delete on public.members to authenticated;
+grant select, insert, update, delete on public.homes to authenticated;
