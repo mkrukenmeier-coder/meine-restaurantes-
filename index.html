@@ -523,7 +523,7 @@ function startData(){if(started)return;started=true;COL=COLX;AS=ASX;HDOC=HDOCX;
 
 /* ---------- Restaurant aus Text einfügen ---------- */
 function addPasteButton(){if($("pastebtn"))return;var b=document.createElement("button");b.className="btn";b.id="pastebtn";b.classList.add("adm");b.type="button";b.textContent="📋 Aus Text einfügen";var f=document.querySelector(".foot");f.insertBefore(b,$("frbtn")||$("geoall"));b.onclick=function(){$("pastetxt").value="";if(!ADMIN)return;$("pastedlg").classList.add("show")}}
-function parsePaste(t){t=String(t||"").replace(/[“”„]/g,'"').trim();var a=t.search(/[\[{]/),z=Math.max(t.lastIndexOf("}"),t.lastIndexOf("]"));if(a<0||z<a)throw 0;var j=JSON.parse(t.slice(a,z+1));return Array.isArray(j)?j:[j]}
+function parsePaste(t){t=String(t||"").trim();function cut(x){var a=x.search(/[\[{]/),z=Math.max(x.lastIndexOf("}"),x.lastIndexOf("]"));if(a<0||z<a)throw 0;return x.slice(a,z+1)}var j;try{j=JSON.parse(cut(t))}catch(e){j=JSON.parse(cut(t.replace(/(^|[{\[,:]\s*)[“”„]|[“”„](?=\s*[:,}\]])/g,function(m){return m.replace(/[“”„]/,'"')})))}return Array.isArray(j)?j:[j]}
 $("pastex").onclick=function(){$("pastedlg").classList.remove("show")};
 $("pasteclip").onclick=function(){try{navigator.clipboard.readText().then(function(t){$("pastetxt").value=t}).catch(function(){toast("Bitte lange ins Feld tippen und „Einsetzen“ wählen.",true)})}catch(e){toast("Bitte lange ins Feld tippen und „Einsetzen“ wählen.",true)}};
 $("pastego").onclick=function(){var list;try{list=parsePaste($("pastetxt").value)}catch(e){toast("Der Text ist unvollständig. Bitte den ganzen Text von Claude kopieren – von { bis }.",true);return}
