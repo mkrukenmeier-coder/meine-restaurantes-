@@ -220,3 +220,16 @@ create policy "empfehlung senden" on suggestions for insert to authenticated
 create policy "empfehlung erledigen" on suggestions for delete to authenticated
   using (public.is_admin() or user_id = auth.uid());
 grant select, insert, delete on public.suggestions to authenticated;
+
+-- Teil 9: Meine Liste (jede Person ihre eigene, privat)
+create table if not exists mylist (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  restaurant_id text not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, restaurant_id)
+);
+alter table mylist enable row level security;
+drop policy if exists "eigene liste" on mylist;
+create policy "eigene liste" on mylist for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid() and public.is_member());
+grant select, insert, delete on public.mylist to authenticated;

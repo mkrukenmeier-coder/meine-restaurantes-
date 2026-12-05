@@ -192,7 +192,7 @@ function render(){
   var L=data.filter(function(r){
     if(cui&&r.cui!==cui)return false;
     if(dish&&(r.dishes||[]).indexOf(dish)<0)return false;
-    if(mn&&(r.rating||0)<mn)return false;if(window.visitFilter&&!visitFilter(r))return false;
+    if(mn&&(r.rating||0)<mn)return false;if(window.visitFilter&&!visitFilter(r))return false;if(window.mlFilter&&!mlFilter(r))return false;
     if(km){var d0=dk(r);if(d0==null||d0>km)return false}
     if(q&&[r.name,r.cui,r.adr,r.menu,r.note,(r.dishes||[]).join(" ")].join(" ").toLowerCase().indexOf(q)<0)return false;
     return true});
@@ -383,6 +383,16 @@ $("g_adr").onclick=function(){var a=$("f_adr").value.trim();if(!a){toast("Bitte 
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
 .mrow span{overflow:hidden;text-overflow:ellipsis}
 #dlg{z-index:60}
+.mlbar{display:flex;gap:6px;margin-top:8px;background:var(--bd);padding:4px;border-radius:14px}
+.mlbar button{flex:1;border:0;background:transparent;color:inherit;font:inherit;font-weight:600;font-size:16px;padding:10px 8px;border-radius:11px;cursor:pointer}
+.mlbar button.on{background:var(--card,#fff);box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.mlbar .n{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:#e0245e;color:#fff;font-size:13px;line-height:20px}
+.mlhint{margin:8px 2px 0;font-size:14px;color:var(--mut)}
+.mlh{position:absolute;z-index:2;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:21px;line-height:40px;text-align:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mlh.on{background:#fff;color:#e0245e}
+.card .top{position:relative}
+.card .top>.mlh{position:static;flex:none;align-self:flex-start;background:var(--bd);color:var(--mut)}
+.card .top>.mlh.on{background:#fde4ec;color:#e0245e}
 header h1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 header h1 .hb{display:contents}
 header h1 #recbtn{order:-1}
@@ -519,7 +529,7 @@ function startData(){if(started)return;started=true;COL=COLX;AS=ASX;HDOC=HDOCX;
  loadAll().catch(function(e){status((e.code==="not_granted"?"Kein Zugriff auf die Liste.":"Laden fehlgeschlagen – bitte App neu öffnen.")+" (Fehler: "+(e.message||e.code||"unbekannt")+")")});
  try{sb.channel("restaurants-live").on("postgres_changes",{event:"*",schema:"public",table:"restaurants"},function(){clearTimeout(rt);rt=setTimeout(function(){loadAll().catch(function(){})},400)}).subscribe()}catch(e){}
  document.addEventListener("visibilitychange",function(){if(!document.hidden)loadAll().catch(function(){})});
- loadHome();addFriendsButton();addPasteButton();addRecButtons();loadMembers().then(function(){loadSug(true);if(/^#(einfuegen|paste)$/i.test(location.hash)&&ADMIN&&$("pastebtn")){$("pastebtn").click();try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}return Promise.all([loadVisits(),loadRatings()])});document.addEventListener("visibilitychange",function(){if(!document.hidden){loadMembers().then(function(){loadSug(true)});loadVisits();loadRatings()}})}
+ loadHome();addFriendsButton();addPasteButton();addRecButtons();addMlBar();loadML();loadMembers().then(function(){loadSug(true);if(/^#(einfuegen|paste)$/i.test(location.hash)&&ADMIN&&$("pastebtn")){$("pastebtn").click();try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}return Promise.all([loadVisits(),loadRatings()])});document.addEventListener("visibilitychange",function(){if(!document.hidden){loadML();loadMembers().then(function(){loadSug(true)});loadVisits();loadRatings()}})}
 
 /* ---------- Restaurant aus Text einfügen ---------- */
 function addPasteButton(){if($("pastebtn"))return;var b=document.createElement("button");b.className="btn";b.id="pastebtn";b.classList.add("adm");b.type="button";b.textContent="📋 Aus Text einfügen";var f=document.querySelector(".foot");f.insertBefore(b,$("frbtn")||$("geoall"));b.onclick=function(){$("pastetxt").value="";if(!ADMIN)return;$("pastedlg").classList.add("show")}}
@@ -657,6 +667,28 @@ $("inblist").onclick=function(e){var b=e.target.closest("[data-scopy],[data-sdon
 function fallbackCopy(t){try{var a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;top:0;opacity:0";document.body.appendChild(a);a.focus();a.select();a.setSelectionRange(0,t.length);var r=document.execCommand("copy");a.remove();if(!r)prompt("Bitte kopieren:",t);return true}catch(e){prompt("Bitte kopieren:",t);return true}}
 $("fr_psave").onclick=function(){var ph=$("fr_phone").value.trim().slice(0,25),m=String(ME.email).toLowerCase();if(ph&&!waNum(ph)){toast("Bitte eine gültige Handynummer eingeben.",true);return}
  q(sb.from("members").update({phone:ph||null}).eq("email",m)).then(function(){return loadMembers()}).then(function(){toast("Nummer gespeichert ✓")}).catch(function(e){toast(/phone/.test(e.message||"")?"Für die Nummer fehlt noch ein Datenbank-Schritt.":errText(e),true)})};
+
+/* ---------- Meine Liste (persönlich, wie bei Netflix) ---------- */
+var ML={},ML_OK=false,ML_ON=false;try{ML_ON=localStorage.getItem("ml_on")==="1"}catch(e){}
+function mlCount(){return data.filter(function(r){return ML[r.id]}).length}
+function mlFilter(r){return !(ML_OK&&ML_ON)||!!ML[r.id]}
+function addMlBar(){if($("mlbar"))return;var bar=document.createElement("div");bar.className="mlbar";bar.id="mlbar";bar.style.display="none";
+ bar.innerHTML='<button type="button" id="ml_all">Alle Restaurants</button><button type="button" id="ml_my">❤️ Meine Liste<span class="n" id="ml_n" style="display:none"></span></button>';
+ var anchor=document.querySelector("header .srow")||$("q");anchor.parentNode.insertBefore(bar,anchor.nextSibling);
+ var hint=document.createElement("p");hint.className="mlhint";hint.id="mlhint";hint.style.display="none";hint.textContent="Deine Liste ist noch leer. Tippe bei einem Restaurant auf ♡, um es dir zu merken.";bar.parentNode.insertBefore(hint,bar.nextSibling);
+ $("ml_all").onclick=function(){setML(false)};$("ml_my").onclick=function(){setML(true)};drawMlBar()}
+function setML(on){ML_ON=on;try{localStorage.setItem("ml_on",on?"1":"0")}catch(e){}render();try{window.scrollTo({top:0,behavior:"smooth"})}catch(e){}}
+function drawMlBar(){var bar=$("mlbar");if(!bar)return;bar.style.display=ML_OK?"":"none";$("ml_all").classList.toggle("on",!ML_ON);$("ml_my").classList.toggle("on",ML_ON);
+ var n=mlCount(),b=$("ml_n");b.textContent=n;b.style.display=n?"":"none";$("mlhint").style.display=ML_OK&&ML_ON&&!n?"":"none"}
+function loadML(){return q(sb.from("mylist").select("restaurant_id")).then(function(rows){ML={};(rows||[]).forEach(function(x){ML[x.restaurant_id]=1});ML_OK=true;render()}).catch(function(){ML_OK=false;drawMlBar()})}
+function toggleML(id,btn){var on=!ML[id];if(on)ML[id]=1;else delete ML[id];paintHeart(btn,on);drawMlBar();
+ var p=on?q(sb.from("mylist").insert({user_id:ME.id,restaurant_id:id})):q(sb.from("mylist").delete().eq("user_id",ME.id).eq("restaurant_id",id));
+ p.then(function(){toast(on?"Auf deine Liste gesetzt ❤️":"Von deiner Liste entfernt");if(ML_ON&&!on)render()}).catch(function(e){if(on)delete ML[id];else ML[id]=1;paintHeart(btn,!on);drawMlBar();toast(errText(e),true)})}
+function paintHeart(b,on){if(!b)return;b.classList.toggle("on",on);b.textContent=on?"❤️":"♡";b.setAttribute("aria-label",on?"Von meiner Liste entfernen":"Auf meine Liste setzen");b.setAttribute("aria-pressed",on?"true":"false")}
+var _wireLogosML=wireLogos;wireLogos=function(){_wireLogosML();if(!ML_OK)return;Array.prototype.forEach.call(document.querySelectorAll(".card"),function(c){if(c.querySelector(".mlh"))return;var id=c.getAttribute("data-id");if(!id)return;
+ var b=document.createElement("button");b.type="button";b.className="mlh";b.setAttribute("data-ml",id);paintHeart(b,!!ML[id]);var rc=c.querySelector(".rc"),top=c.querySelector(".top");if(rc)rc.appendChild(b);else if(top)top.appendChild(b)})};
+var _renderML=render;render=function(){_renderML();drawMlBar()};
+$("list").addEventListener("click",function(e){var b=e.target.closest("[data-ml]");if(!b)return;e.stopPropagation();e.preventDefault();toggleML(b.getAttribute("data-ml"),b)},true);
 
 /* ---------- Start ---------- */
 (function boot(n){
