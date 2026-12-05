@@ -387,6 +387,7 @@ $("g_adr").onclick=function(){var a=$("f_adr").value.trim();if(!a){toast("Bitte 
 .mlbar button{flex:1;border:0;background:transparent;color:inherit;font:inherit;font-weight:600;font-size:16px;padding:10px 8px;border-radius:11px;cursor:pointer}
 .mlbar button.on{background:var(--card,#fff);box-shadow:0 1px 4px rgba(0,0,0,.18)}
 .mlbar .n{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:#e0245e;color:#fff;font-size:13px;line-height:20px}
+.mlinfo{font-size:13px;margin-top:4px;color:var(--mut);line-height:1.45}
 .mlhint{margin:8px 2px 0;font-size:14px;color:var(--mut)}
 .mlh{position:absolute;z-index:2;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:21px;line-height:40px;text-align:center;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .mlh.on{background:#fff;color:#e0245e}
@@ -680,13 +681,22 @@ function addMlBar(){if($("mlbar"))return;var bar=document.createElement("div");b
 function setML(on){ML_ON=on;try{localStorage.setItem("ml_on",on?"1":"0")}catch(e){}render();try{window.scrollTo({top:0,behavior:"smooth"})}catch(e){}}
 function drawMlBar(){var bar=$("mlbar");if(!bar)return;bar.style.display=ML_OK?"":"none";$("ml_all").classList.toggle("on",!ML_ON);$("ml_my").classList.toggle("on",ML_ON);
  var n=mlCount(),b=$("ml_n");b.textContent=n;b.style.display=n?"":"none";$("mlhint").style.display=ML_OK&&ML_ON&&!n?"":"none"}
-function loadML(){return q(sb.from("mylist").select("restaurant_id")).then(function(rows){ML={};(rows||[]).forEach(function(x){ML[x.restaurant_id]=1});ML_OK=true;render()}).catch(function(){ML_OK=false;drawMlBar()})}
-function toggleML(id,btn){var on=!ML[id];if(on)ML[id]=1;else delete ML[id];paintHeart(btn,on);drawMlBar();
+function loadML(){return q(sb.from("mylist").select("restaurant_id,created_at")).then(function(rows){ML={};(rows||[]).forEach(function(x){ML[x.restaurant_id]=x.created_at||new Date().toISOString()});ML_OK=true;render()}).catch(function(){ML_OK=false;drawMlBar()})}
+function toggleML(id,btn){var on=!ML[id],old=ML[id];if(on)ML[id]=new Date().toISOString();else delete ML[id];paintHeart(btn,on);drawMlBar();
  var p=on?q(sb.from("mylist").insert({user_id:ME.id,restaurant_id:id})):q(sb.from("mylist").delete().eq("user_id",ME.id).eq("restaurant_id",id));
- p.then(function(){toast(on?"Auf deine Liste gesetzt ❤️":"Von deiner Liste entfernt");if(ML_ON&&!on)render()}).catch(function(e){if(on)delete ML[id];else ML[id]=1;paintHeart(btn,!on);drawMlBar();toast(errText(e),true)})}
+ p.then(function(){toast(on?"Auf deine Liste gesetzt ❤️":"Von deiner Liste entfernt");if(ML_ON&&!on)render()}).catch(function(e){if(on)delete ML[id];else ML[id]=old;paintHeart(btn,!on);drawMlBar();toast(errText(e),true)})}
 function paintHeart(b,on){if(!b)return;b.classList.toggle("on",on);b.textContent=on?"❤️":"♡";b.setAttribute("aria-label",on?"Von meiner Liste entfernen":"Auf meine Liste setzen");b.setAttribute("aria-pressed",on?"true":"false")}
 var _wireLogosML=wireLogos;wireLogos=function(){_wireLogosML();if(!ML_OK)return;Array.prototype.forEach.call(document.querySelectorAll(".card"),function(c){if(c.querySelector(".mlh"))return;var id=c.getAttribute("data-id");if(!id)return;
- var b=document.createElement("button");b.type="button";b.className="mlh";b.setAttribute("data-ml",id);paintHeart(b,!!ML[id]);var rc=c.querySelector(".rc"),top=c.querySelector(".top");if(rc)rc.appendChild(b);else if(top)top.appendChild(b)})};
+ var b=document.createElement("button");b.type="button";b.className="mlh";b.setAttribute("data-ml",id);paintHeart(b,!!ML[id]);var rc=c.querySelector(".rc"),top=c.querySelector(".top");if(rc)rc.appendChild(b);else if(top)top.appendChild(b);
+ if(ML_ON&&ML[id]){var tl=c.querySelector(".top .tl > div");if(tl)tl.appendChild(mlInfo(id))}})};
+function locDay(iso){var d=new Date(iso);return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function tage(n){return n<=0?"heute":n===1?"gestern":"vor "+n+" Tagen"}
+function mlInfo(id){var add=locDay(ML[id]),n=daysSince(add),w=document.createElement("div");w.className="mlinfo";
+ var mine=visitsOf(id).filter(function(v){return(!v.user_id||(ME&&v.user_id===ME.id))&&v.visited_on>=add});
+ var l1='❤️ Gemerkt am '+dmy(add)+' · '+tage(n),l2,warn=false;
+ if(mine.length){var d=daysSince(mine[0].visited_on);l2='✅ Seitdem '+mine.length+'× dort gewesen, zuletzt '+tage(d)}
+ else{l2=n<=0?'⏳ Noch nicht dort gewesen':'⏳ Seit '+n+(n===1?' Tag':' Tagen')+' nicht dort gewesen';warn=n>=30}
+ w.innerHTML='<div>'+esc(l1)+'</div><div'+(warn?' style="color:var(--acc);font-weight:600"':'')+'>'+esc(l2)+'</div>';return w}
 var _renderML=render;render=function(){_renderML();drawMlBar()};
 $("list").addEventListener("click",function(e){var b=e.target.closest("[data-ml]");if(!b)return;e.stopPropagation();e.preventDefault();toggleML(b.getAttribute("data-ml"),b)},true);
 
